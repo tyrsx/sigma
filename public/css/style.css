@@ -1,0 +1,369 @@
+/* ==========================================================================
+   STYLESHEET UTAMA SIGMA (Sistem Inventaris, Governance, dan Manajemen Aset)
+   ========================================================================== */
+
+:root {
+  --sigma-primary: #0E6373;
+  --sigma-primary-hover: #094A56;
+  --sigma-accent: #1993A8;
+  --sigma-ice: #E6F4F6;
+  --sigma-text: #0F2933;
+  --sigma-text-muted: #5A717B;
+  --sigma-bg: #F4F7F9;
+  --sigma-surface: #FFFFFF;
+  --sigma-border: #DCE6EB;
+  --sigma-navbar-height: 60px;
+  --sigma-sidebar-width: 250px;
+}
+
+/* Tipografi & latar dasar halaman */
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--sigma-text);
+  background-color: var(--sigma-bg);
+}
+
+/* Font monospace khusus untuk kode identitas aset (misal HW-PC-01, NET-SW-01) */
+.kode-aset {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+/* ==========================================================================
+   PENIMPAAN (OVERRIDE) KOMPONEN BOOTSTRAP DENGAN PALET SIGMA
+   ========================================================================== */
+
+a {
+  color: var(--sigma-primary);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--sigma-primary-hover);
+}
+
+.btn-primary {
+  --bs-btn-color: #FFFFFF;
+  --bs-btn-bg: var(--sigma-primary);
+  --bs-btn-border-color: var(--sigma-primary);
+  --bs-btn-hover-color: #FFFFFF;
+  --bs-btn-hover-bg: var(--sigma-primary-hover);
+  --bs-btn-hover-border-color: var(--sigma-primary-hover);
+  --bs-btn-focus-shadow-rgb: 14, 99, 115;
+  --bs-btn-active-color: #FFFFFF;
+  --bs-btn-active-bg: var(--sigma-primary-hover);
+  --bs-btn-active-border-color: var(--sigma-primary-hover);
+  --bs-btn-disabled-color: #FFFFFF;
+  --bs-btn-disabled-bg: var(--sigma-primary);
+  --bs-btn-disabled-border-color: var(--sigma-primary);
+  background-color: var(--sigma-primary);
+  border-color: var(--sigma-primary);
+}
+
+.btn-primary:hover,
+.btn-primary:focus-visible,
+.btn-primary:active {
+  background-color: var(--sigma-primary-hover) !important;
+  border-color: var(--sigma-primary-hover) !important;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--sigma-primary);
+  --bs-btn-border-color: var(--sigma-primary);
+  --bs-btn-hover-color: #FFFFFF;
+  --bs-btn-hover-bg: var(--sigma-primary);
+  --bs-btn-hover-border-color: var(--sigma-primary);
+  --bs-btn-active-color: #FFFFFF;
+  --bs-btn-active-bg: var(--sigma-primary-hover);
+  --bs-btn-active-border-color: var(--sigma-primary-hover);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--sigma-accent);
+  box-shadow: 0 0 0 0.2rem rgba(25, 147, 168, 0.2);
+}
+
+.text-secondary {
+  color: var(--sigma-text-muted) !important;
+}
+
+/* ==========================================================================
+   TATA LETAK UTAMA (FIXED NAVBAR, SIDEBAR RESPONSIF, STICKY FOOTER)
+   ========================================================================== */
+
+body.app-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding-top: var(--sigma-navbar-height);
+}
+
+.app-layout {
+  display: flex;
+  flex: 1 0 auto;
+}
+
+.app-main-column {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+main.content {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+/* Navbar atas tetap */
+.sigma-navbar {
+  height: var(--sigma-navbar-height);
+  background-color: var(--sigma-primary);
+  box-shadow: 0 2px 8px rgba(15, 41, 51, 0.12);
+  z-index: 1030;
+}
+
+.brand-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+
+.btn-icon-navbar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 8px;
+  color: #FFFFFF;
+  background-color: transparent;
+  border: 1px solid transparent;
+}
+
+.btn-icon-navbar:hover,
+.btn-icon-navbar:focus {
+  color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.btn-logout-navbar {
+  color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.btn-logout-navbar:hover {
+  color: #FFFFFF;
+  background-color: var(--sigma-primary-hover);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+/* Sidebar kiri */
+.sigma-sidebar {
+  width: var(--sigma-sidebar-width);
+  flex-shrink: 0;
+  background-color: var(--sigma-surface);
+  border-right: 1px solid var(--sigma-border);
+  transition: margin-left 0.25s ease, transform 0.25s ease;
+}
+
+.sidebar-section-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sigma-text-muted);
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 8px;
+  border-left: 3px solid transparent;
+  color: var(--sigma-text-muted);
+  font-size: 0.925rem;
+  font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidebar-link:hover {
+  background-color: var(--sigma-bg);
+  color: var(--sigma-primary);
+}
+
+.sidebar-link.active {
+  background-color: var(--sigma-ice);
+  border-left-color: var(--sigma-primary);
+  color: var(--sigma-primary);
+  font-weight: 600;
+}
+
+/* Perilaku collapse sidebar di layar desktop (>= 992px) */
+@media (min-width: 992px) {
+  body.sidebar-collapsed .sigma-sidebar {
+    margin-left: calc(-1 * var(--sigma-sidebar-width));
+  }
+}
+
+/* Perilaku off-canvas sidebar di layar mobile (< 992px) */
+@media (max-width: 991.98px) {
+  .sigma-sidebar {
+    position: fixed;
+    top: var(--sigma-navbar-height);
+    bottom: 0;
+    left: 0;
+    z-index: 1025;
+    transform: translateX(-100%);
+    box-shadow: 0 12px 28px rgba(15, 41, 51, 0.16);
+  }
+
+  body.sidebar-mobile-open .sigma-sidebar {
+    transform: translateX(0);
+  }
+
+  .sidebar-backdrop {
+    position: fixed;
+    top: var(--sigma-navbar-height);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background-color: rgba(15, 41, 51, 0.35);
+    z-index: 1020;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+  }
+
+  body.sidebar-mobile-open .sidebar-backdrop {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+/* Footer aplikasi */
+.sigma-footer {
+  flex-shrink: 0;
+  background-color: var(--sigma-surface);
+  border-top: 1px solid var(--sigma-border);
+  color: var(--sigma-text-muted);
+  font-size: 0.85rem;
+}
+
+.footer-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+/* ==========================================================================
+   KELAS BANTU KARTU, JUDUL HALAMAN, DAN BADGE STATUS
+   ========================================================================== */
+
+.card-sigma {
+  background-color: var(--sigma-surface);
+  border: 1px solid var(--sigma-border);
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(15, 41, 51, 0.04);
+}
+
+.page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--sigma-text);
+  margin-bottom: 0.25rem;
+}
+
+/* Lencana status dengan latar lembut dan teks kontras */
+.badge-sigma {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35em 0.7em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  border-radius: 6px;
+}
+
+.badge-sigma-success {
+  background-color: #DCFCE7;
+  color: #166534;
+}
+
+.badge-sigma-info {
+  background-color: #CFFAFE;
+  color: #155E75;
+}
+
+.badge-sigma-warning {
+  background-color: #FEF3C7;
+  color: #92400E;
+}
+
+.badge-sigma-secondary {
+  background-color: #E2E8F0;
+  color: #334155;
+}
+
+.badge-sigma-danger {
+  background-color: #FEE2E2;
+  color: #991B1B;
+}
+
+/* ==========================================================================
+   HALAMAN LOGIN & HALAMAN ERROR
+   ========================================================================== */
+
+.login-page {
+  background: linear-gradient(135deg, rgba(14, 99, 115, 0.16) 0%, var(--sigma-ice) 55%, #FFFFFF 100%);
+}
+
+.login-card {
+  max-width: 430px;
+}
+
+.login-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  background-color: var(--sigma-ice);
+  color: var(--sigma-primary);
+}
+
+.placeholder-icon-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background-color: var(--sigma-ice);
+  color: var(--sigma-primary);
+}
+
+.error-card {
+  max-width: 540px;
+}
+
+.error-icon {
+  font-size: 3.5rem;
+  line-height: 1;
+}

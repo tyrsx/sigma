@@ -1,0 +1,39 @@
+<%
+  // Daftar menu navigasi utama SIGMA agar mudah dipelihara di satu tempat
+  const navItems = [
+    { label: 'Dashboard', href: '/dashboard', icon: 'bi-speedometer2', exact: true },
+    { label: 'Inventaris Aset', href: '/assets', icon: 'bi-box-seam', exact: false },
+    { label: 'Logbook Aset', href: '/logbooks', icon: 'bi-journal-text', exact: false },
+    { label: 'Pemeliharaan Aset', href: '/maintenances', icon: 'bi-tools', exact: false },
+    { label: 'Profil Saya', href: '/profile', icon: 'bi-person-circle', exact: false },
+  ];
+
+  const activePath = typeof currentPath === 'string' ? currentPath : '';
+%>
+
+<aside class="sigma-sidebar" id="sigmaSidebar" aria-label="Menu Navigasi Utama">
+  <div class="p-3">
+    <div class="sidebar-section-title mb-2 px-2">
+      Inventaris Infrastruktur TI
+    </div>
+
+    <nav class="nav flex-column gap-1">
+      <% navItems.forEach((item) => { %>
+        <%
+          // Dashboard dicocokkan persis, sedangkan modul lain dicocokkan berdasarkan awalan path
+          const isActive = item.exact
+            ? activePath === item.href
+            : (activePath === item.href || activePath.startsWith(item.href + '/'));
+        %>
+        <a
+          href="<%= item.href %>"
+          class="sidebar-link <%= isActive ? 'active' : '' %>"
+          <%= isActive ? 'aria-current="page"' : '' %>
+        >
+          <i class="bi <%= item.icon %> fs-5"></i>
+          <span><%= item.label %></span>
+        </a>
+      <% }) %>
+    </nav>
+  </div>
+</aside>

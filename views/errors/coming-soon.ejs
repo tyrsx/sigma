@@ -1,0 +1,19 @@
+<% const modulTitle = typeof title !== 'undefined' && title ? title : 'Fitur'; %>
+<%- include('../partials/header', { title: modulTitle }) %>
+
+<div class="card-sigma error-card text-center p-4 p-sm-5 mx-auto my-4">
+  <div class="error-icon mb-3" style="color: var(--sigma-primary);">
+    <i class="bi bi-hourglass-split"></i>
+  </div>
+  <span class="badge-sigma badge-sigma-info mb-2">Dalam Pengembangan</span>
+  <h1 class="h3 fw-bold mb-2">Modul <%= modulTitle %> sedang disiapkan</h1>
+  <p class="text-secondary mb-4">
+    Halaman ini merupakan bagian dari tahapan pengembangan SIGMA berikutnya dan akan segera tersedia.
+  </p>
+  <a href="/dashboard" class="btn btn-primary d-inline-flex align-items-center gap-2">
+    <i class="bi bi-arrow-left"></i>
+    <span>Kembali ke Dashboard</span>
+  </a>
+</div>
+
+<%- include('../partials/footer') %>

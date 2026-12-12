@@ -1,0 +1,96 @@
+<%- include('../partials/header', { title: typeof title !== 'undefined' ? title : 'Dashboard' }) %>
+
+<!-- Header halaman Dashboard -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Dashboard</h1>
+    <p class="text-secondary mb-0">
+      Halo, <strong><%= currentUser ? currentUser.name : 'Pengguna' %></strong>
+    </p>
+  </div>
+</div>
+
+<!-- Kartu selamat datang yang menampilkan informasi role aktif -->
+<div class="card-sigma p-4 mb-4">
+  <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <span class="badge-sigma badge-sigma-info">
+          Role: <%= currentUser && currentUser.role === 'admin' ? 'Admin' : 'User' %>
+        </span>
+      </div>
+      <h2 class="h5 fw-bold mb-1">
+        Selamat Datang di <%= typeof APP_NAME !== 'undefined' ? APP_NAME : 'SIGMA' %>
+      </h2>
+      <p class="text-secondary mb-0">
+        <% if (currentUser && currentUser.role === 'admin') { %>
+          Anda masuk sebagai <strong>Admin (PIC Infrastruktur TI)</strong>. Anda memiliki akses penuh untuk mengelola data inventaris aset, memantau logbook peminjaman, serta memproses tiket pemeliharaan dan Berita Acara.
+        <% } else { %>
+          Anda masuk sebagai <strong>User</strong>. Anda dapat melihat daftar ketersediaan aset, mencatat peminjaman dan pengembalian pada logbook, serta melaporkan kendala perangkat.
+        <% } %>
+      </p>
+    </div>
+    <div class="text-md-end flex-shrink-0">
+      <a href="/assets" class="btn btn-primary d-inline-flex align-items-center gap-2">
+        <i class="bi bi-box-seam"></i>
+        <span>Lihat Inventaris Aset</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- 3 kartu placeholder yang akan diisi ringkasan statistik dan grafik pada Langkah 6 -->
+<div class="row g-3">
+  <div class="col-12 col-md-4">
+    <div class="card-sigma p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div class="placeholder-icon-box">
+            <i class="bi bi-box-seam fs-4"></i>
+          </div>
+          <span class="badge-sigma badge-sigma-secondary">Segera hadir</span>
+        </div>
+        <h3 class="h6 fw-bold mb-1">Ringkasan Status Aset</h3>
+        <p class="text-secondary small mb-0">
+          Statistik jumlah aset tersedia, digunakan, dalam pemeliharaan, dan rusak akan ditampilkan di sini pada Langkah 6.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <div class="card-sigma p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div class="placeholder-icon-box">
+            <i class="bi bi-journal-text fs-4"></i>
+          </div>
+          <span class="badge-sigma badge-sigma-secondary">Segera hadir</span>
+        </div>
+        <h3 class="h6 fw-bold mb-1">Logbook Peminjaman Aktif</h3>
+        <p class="text-secondary small mb-0">
+          Daftar peminjaman infrastruktur TI yang sedang berlangsung akan ditampilkan di sini pada Langkah 6.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <div class="card-sigma p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div class="placeholder-icon-box">
+            <i class="bi bi-tools fs-4"></i>
+          </div>
+          <span class="badge-sigma badge-sigma-secondary">Segera hadir</span>
+        </div>
+        <h3 class="h6 fw-bold mb-1">Antrean Pemeliharaan</h3>
+        <p class="text-secondary small mb-0">
+          Ringkasan tiket pemeliharaan yang menunggu tindak lanjut dan progres penanganan akan hadir pada Langkah 6.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

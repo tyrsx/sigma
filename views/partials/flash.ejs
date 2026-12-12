@@ -1,0 +1,27 @@
+<% if (typeof flash !== 'undefined' && flash && flash.message) { %>
+  <%
+    // Petakan tipe flash dari session ke kelas alert dan ikon Bootstrap yang sesuai
+    let alertClass = 'alert-info';
+    let iconClass = 'bi-info-circle-fill';
+
+    if (flash.type === 'success') {
+      alertClass = 'alert-success';
+      iconClass = 'bi-check-circle-fill';
+    } else if (flash.type === 'error' || flash.type === 'danger') {
+      alertClass = 'alert-danger';
+      iconClass = 'bi-exclamation-triangle-fill';
+    } else if (flash.type === 'warning') {
+      alertClass = 'alert-warning';
+      iconClass = 'bi-exclamation-circle-fill';
+    }
+  %>
+  <div
+    class="alert <%= alertClass %> alert-dismissible fade show d-flex align-items-center gap-2 shadow-sm mb-4"
+    role="alert"
+    data-auto-dismiss="5000"
+  >
+    <i class="bi <%= iconClass %> flex-shrink-0"></i>
+    <div class="flex-grow-1"><%= flash.message %></div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup notifikasi"></button>
+  </div>
+<% } %>

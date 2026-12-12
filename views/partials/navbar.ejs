@@ -1,0 +1,49 @@
+<header class="navbar sigma-navbar fixed-top px-3">
+  <div class="container-fluid px-0 d-flex align-items-center justify-content-between">
+    <!-- Sisi kiri: tombol collapse sidebar dan identitas aplikasi -->
+    <div class="d-flex align-items-center gap-2">
+      <button
+        type="button"
+        class="btn btn-icon-navbar"
+        id="sidebarToggle"
+        aria-label="Buka atau tutup menu samping"
+        title="Tampilkan/Sembunyikan Menu"
+      >
+        <i class="bi bi-list fs-4"></i>
+      </button>
+
+      <a href="/dashboard" class="navbar-brand d-flex align-items-center gap-2 mb-0 text-white fw-bold">
+        <span class="brand-icon-wrap">
+          <i class="bi bi-hdd-network"></i>
+        </span>
+        <span><%= typeof APP_NAME !== 'undefined' ? APP_NAME : 'SIGMA' %></span>
+      </a>
+    </div>
+
+    <!-- Sisi kanan: sapaan nama pengguna, lencana role, dan tombol keluar -->
+    <% if (typeof currentUser !== 'undefined' && currentUser) { %>
+      <div class="d-flex align-items-center gap-2 gap-sm-3">
+        <div class="d-flex align-items-center gap-2 text-white">
+          <span class="d-none d-md-inline small">
+            Halo, <strong><%= currentUser.name %></strong>
+          </span>
+          <% if (currentUser.role === 'admin') { %>
+            <span class="badge rounded-pill bg-light text-dark fw-semibold">Admin</span>
+          <% } else { %>
+            <span class="badge rounded-pill bg-white bg-opacity-25 text-white fw-semibold">User</span>
+          <% } %>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-sm btn-logout-navbar d-inline-flex align-items-center gap-1"
+          data-bs-toggle="modal"
+          data-bs-target="#logoutModal"
+        >
+          <i class="bi bi-box-arrow-right"></i>
+          <span class="d-none d-sm-inline">Keluar</span>
+        </button>
+      </div>
+    <% } %>
+  </div>
+</header>

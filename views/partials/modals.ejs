@@ -1,0 +1,43 @@
+<!-- Modal 1: Konfirmasi keluar dari aplikasi SIGMA -->
+<div class="modal fade" id="logoutModal" tabindex="-1" aria-labelledby="logoutModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom-0 pb-0">
+        <h5 class="modal-title fw-bold" id="logoutModalLabel">Keluar dari SIGMA?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <div class="modal-body text-secondary">
+        Sesi Anda saat ini akan diakhiri dan Anda perlu masuk kembali untuk mengakses sistem.
+      </div>
+      <div class="modal-footer border-top-0 pt-0">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tidak</button>
+        <form action="/logout" method="POST" class="m-0">
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+          <button type="submit" class="btn btn-primary">Ya, Keluar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 2: Modal konfirmasi generik untuk hapus data atau aksi penting lainnya -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom-0 pb-0">
+        <h5 class="modal-title fw-bold" id="confirmModalTitle">Konfirmasi Tindakan</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <div class="modal-body text-secondary" id="confirmModalMessage">
+        Apakah Anda yakin ingin melanjutkan tindakan ini?
+      </div>
+      <div class="modal-footer border-top-0 pt-0">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tidak</button>
+        <form id="confirmModalForm" action="" method="POST" class="m-0">
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+          <button type="submit" class="btn btn-danger" id="confirmModalSubmit">Ya</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

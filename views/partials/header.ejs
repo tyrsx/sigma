@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | SIGMA</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans untuk teks UI & JetBrains Mono untuk kode aset -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5.3.3 & Bootstrap Icons 1.11.3 via CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" crossorigin="anonymous">
+
+  <!-- Stylesheet kustom tema SIGMA -->
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body class="app-body">
+  <script>
+    // Menerapkan status collapse sidebar lebih awal agar layar desktop tidak berkedip saat pindah halaman
+    if (window.innerWidth >= 992 && localStorage.getItem('sigma.sidebar') === 'collapsed') {
+      document.body.classList.add('sidebar-collapsed');
+    }
+  </script>
+
+  <!-- Bilah navigasi atas -->
+  <%- include('./navbar') %>
+
+  <div class="app-layout">
+    <!-- Navigasi samping kiri & lapisan gelap untuk layar mobile -->
+    <%- include('./sidebar') %>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Kolom kanan berisi konten utama dan footer yang menempel di bawah -->
+    <div class="app-main-column">
+      <main class="content">
+        <%- include('./flash') %>
