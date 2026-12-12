@@ -1,0 +1,212 @@
+<%- include('../partials/header', { title: typeof title !== 'undefined' ? title : (mode === 'edit' ? 'Edit Aset' : 'Tambah Aset') }) %>
+
+<%
+  const isEdit = mode === 'edit';
+  const formAction = isEdit ? `/assets/${asset.id}/update` : '/assets';
+  const isKondisiLocked = isEdit && asset.status !== STATUS_ASET.TERSEDIA;
+%>
+
+<!-- Header halaman formulir -->
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title"><%= isEdit ? `Edit Aset ${asset.kode_aset}` : 'Tambah Aset Baru' %></h1>
+    <p class="text-secondary mb-0">
+      <%= isEdit ? 'Perbarui informasi master perangkat inventaris laboratorium.' : 'Daftarkan perangkat infrastruktur TI baru ke dalam inventaris SIGMA.' %>
+    </p>
+  </div>
+
+  <div class="flex-shrink-0">
+    <a href="/assets" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
+      <i class="bi bi-arrow-left"></i>
+      <span>Kembali ke Daftar</span>
+    </a>
+  </div>
+</div>
+
+<!-- Layout 2 kolom: kiri col-lg-8 (form), kanan col-lg-4 (panel bantuan) -->
+<div class="row g-4">
+  <!-- Kolom kiri: Kartu formulir input aset -->
+  <div class="col-12 col-lg-8">
+    <div class="card-sigma p-4">
+      <!-- Daftar pesan kesalahan validasi dari server -->
+      <% if (typeof errors !== 'undefined' && errors && errors.length > 0) { %>
+        <div class="alert alert-danger mb-4" role="alert">
+          <div class="fw-semibold d-flex align-items-center gap-2 mb-1">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>Mohon perbaiki kesalahan berikut sebelum menyimpan:</span>
+          </div>
+          <ul class="mb-0 ps-3 small">
+            <% errors.forEach((errMsg) => { %>
+              <li><%= errMsg %></li>
+            <% }) %>
+          </ul>
+        </div>
+      <% } %>
+
+      <form action="<%= formAction %>" method="POST" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <!-- Kode Aset -->
+        <div class="mb-3">
+          <label for="kode_aset" class="form-label fw-semibold">
+            Kode Aset <span class="text-danger">*</span>
+          </label>
+          <input
+            type="text"
+            class="form-control kode-aset <%= isEdit ? 'bg-light' : '' %>"
+            id="kode_aset"
+            name="kode_aset"
+            style="text-transform: uppercase;"
+            placeholder="Contoh: HW-PC-04 atau NET-SW-01"
+            value="<%= asset.kode_aset || '' %>"
+            maxlength="30"
+            <%= isEdit ? 'readonly' : 'required autofocus' %>
+          >
+          <div class="form-text">
+            <% if (isEdit) { %>
+              Kode aset bersifat permanen dan tidak dapat diubah setelah didaftarkan.
+            <% } else { %>
+              Gunakan format <span class="kode-aset">KATEGORI-JENIS-NOMOR</span> (huruf kapital otomatis).
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Nama Aset -->
+        <div class="mb-3">
+          <label for="nama_aset" class="form-label fw-semibold">
+            Nama Aset <span class="text-danger">*</span>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            id="nama_aset"
+            name="nama_aset"
+            placeholder="Contoh: PC Workstation Lab 4"
+            value="<%= asset.nama_aset || '' %>"
+            maxlength="150"
+            required
+          >
+        </div>
+
+        <!-- Kategori dan Kondisi dalam satu baris responsif -->
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6">
+            <label for="kategori" class="form-label fw-semibold">
+              Kategori <span class="text-danger">*</span>
+            </label>
+            <select class="form-select" id="kategori" name="kategori" required>
+              <option value="">-- Pilih Kategori --</option>
+              <option value="<%= KATEGORI_ASET.HARDWARE %>" <%= asset.kategori === KATEGORI_ASET.HARDWARE ? 'selected' : '' %>>
+                Hardware
+              </option>
+              <option value="<%= KATEGORI_ASET.NETWORKING_TOOLS %>" <%= asset.kategori === KATEGORI_ASET.NETWORKING_TOOLS ? 'selected' : '' %>>
+                Networking Tools
+              </option>
+            </select>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label for="kondisi" class="form-label fw-semibold">
+              Kondisi Perangkat <span class="text-danger">*</span>
+            </label>
+            <select
+              class="form-select"
+              id="kondisi"
+              name="kondisi"
+              <%= isKondisiLocked ? 'disabled' : '' %>
+            >
+              <% if (isKondisiLocked && !KONDISI_ASET_INPUT.includes(asset.kondisi)) { %>
+                <option value="<%= asset.kondisi %>" selected><%= asset.kondisi %></option>
+              <% } %>
+              <% KONDISI_ASET_INPUT.forEach((kd) => { %>
+                <option value="<%= kd %>" <%= asset.kondisi === kd ? 'selected' : '' %>><%= kd %></option>
+              <% }) %>
+            </select>
+
+            <% if (isKondisiLocked) { %>
+              <div class="form-text text-warning-emphasis">
+                <i class="bi bi-lock-fill me-1"></i>
+                Kondisi tidak dapat diubah karena aset sedang berstatus <strong><%= asset.status %></strong>.
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Spesifikasi Teknis -->
+        <div class="mb-4">
+          <label for="spesifikasi" class="form-label fw-semibold">
+            Spesifikasi Teknis <span class="text-secondary fw-normal">(Opsional)</span>
+          </label>
+          <textarea
+            class="form-control"
+            id="spesifikasi"
+            name="spesifikasi"
+            rows="4"
+            placeholder="Tuliskan detail merek, tipe, kapasitas, port, atau kelengkapan perangkat..."
+          ><%= asset.spesifikasi || '' %></textarea>
+        </div>
+
+        <!-- Tombol Simpan dan Batal -->
+        <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+          <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2 px-4">
+            <i class="bi bi-check-lg"></i>
+            <span>Simpan</span>
+          </button>
+          <a href="/assets" class="btn btn-light border px-4">
+            Batal
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Kolom kanan: Panel bantuan pengisian formulir -->
+  <div class="col-12 col-lg-4">
+    <div class="card-sigma p-4">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <span class="placeholder-icon-box" style="width: 36px; height: 36px;">
+          <i class="bi bi-info-circle fs-5"></i>
+        </span>
+        <h2 class="h6 fw-bold mb-0">Panduan Pengisian</h2>
+      </div>
+
+      <div class="mb-3">
+        <h3 class="small fw-bold text-uppercase text-secondary mb-1">Format Kode Aset</h3>
+        <p class="small text-secondary mb-2">
+          Terdiri dari 3 segmen huruf kapital dan angka yang dipisahkan tanda hubung (<span class="kode-aset">XX-XX-00</span>):
+        </p>
+        <ul class="small text-secondary ps-3 mb-0">
+          <li><span class="kode-aset">HW-PC-04</span> &mdash; Perangkat PC Workstation</li>
+          <li><span class="kode-aset">NET-SW-01</span> &mdash; Perangkat Switch Jaringan</li>
+        </ul>
+      </div>
+
+      <hr class="my-3">
+
+      <div class="mb-3">
+        <h3 class="small fw-bold text-uppercase text-secondary mb-1">Penjelasan Kategori</h3>
+        <ul class="small text-secondary ps-3 mb-0">
+          <li class="mb-1">
+            <strong>Hardware:</strong> Komputer desktop, laptop praktikum, server, monitor, atau proyektor.
+          </li>
+          <li>
+            <strong>Networking Tools:</strong> Switch, router, access point, LAN tester, maupun peralatan instalasi kabel.
+          </li>
+        </ul>
+      </div>
+
+      <hr class="my-3">
+
+      <div>
+        <h3 class="small fw-bold text-uppercase text-secondary mb-1">Status Ketersediaan Otomatis</h3>
+        <p class="small text-secondary mb-0">
+          Status aset tidak diatur manual melalui formulir ini. Aset baru otomatis berstatus
+          <span class="badge-sigma <%= statusBadge(STATUS_ASET.TERSEDIA) %>">Tersedia</span>,
+          lalu berubah otomatis saat dicatat pada <strong>Logbook</strong> atau tiket <strong>Pemeliharaan</strong>.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,6 +1,6 @@
 /**
  * Satu sumber kebenaran (single source of truth) untuk seluruh nilai enum,
- * status alur kerja, dan daftar SOP di aplikasi SIGMA.
+ * status alur kerja, aturan format kode, dan daftar SOP di aplikasi SIGMA.
  * Tujuannya mencegah salah ketik string literal di layer controller, service, maupun view.
  */
 
@@ -32,6 +32,15 @@ const KONDISI_ASET = Object.freeze({
   RUSAK_RINGAN: 'Rusak Ringan',
   RUSAK_BERAT: 'Rusak Berat',
 });
+
+// Pola format baku kode aset (contoh: HW-PC-01, NET-SW-01)
+const KODE_ASET_REGEX = /^[A-Z]{2,4}-[A-Z]{2,4}-[0-9]{2,3}$/;
+
+// Pilihan kondisi aset yang diizinkan saat input atau edit melalui form inventaris
+const KONDISI_ASET_INPUT = Object.freeze([
+  KONDISI_ASET.BAIK,
+  KONDISI_ASET.RUSAK_RINGAN,
+]);
 
 const STATUS_LOGBOOK = Object.freeze({
   AKTIF: 'Aktif',
@@ -96,6 +105,7 @@ const ENUM_VALUES = Object.freeze({
   STATUS_ASET: Object.values(STATUS_ASET),
   KATEGORI_ASET: Object.values(KATEGORI_ASET),
   KONDISI_ASET: Object.values(KONDISI_ASET),
+  KONDISI_ASET_INPUT,
   STATUS_LOGBOOK: Object.values(STATUS_LOGBOOK),
   KONDISI_AKHIR: Object.values(KONDISI_AKHIR),
   JENIS_TIKET: Object.values(JENIS_TIKET),
@@ -111,6 +121,8 @@ module.exports = {
   KATEGORI_ASET,
   KATEGORI_ASET_LABELS,
   KONDISI_ASET,
+  KODE_ASET_REGEX,
+  KONDISI_ASET_INPUT,
   STATUS_LOGBOOK,
   KONDISI_AKHIR,
   JENIS_TIKET,

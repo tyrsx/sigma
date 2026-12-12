@@ -367,3 +367,168 @@ main.content {
   font-size: 3.5rem;
   line-height: 1;
 }
+
+/* ==========================================================================
+   KARTU RINGKASAN STATUS, TABEL INVENTARIS, & LABEL QR (LANGKAH 3B)
+   ========================================================================== */
+
+.stat-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(15, 41, 51, 0.08);
+}
+
+.stat-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.stat-icon-success {
+  background-color: #DCFCE7;
+  color: #166534;
+}
+
+.stat-icon-info {
+  background-color: #CFFAFE;
+  color: #155E75;
+}
+
+.stat-icon-warning {
+  background-color: #FEF3C7;
+  color: #92400E;
+}
+
+.stat-icon-danger {
+  background-color: #FEE2E2;
+  color: #991B1B;
+}
+
+.stat-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--sigma-text);
+}
+
+/* Penyesuaian gaya tabel SIGMA */
+.table-sigma thead th {
+  background-color: #F8FAFC;
+  color: var(--sigma-text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--sigma-border);
+  padding: 0.85rem 1rem;
+}
+
+.table-sigma tbody td {
+  padding: 0.85rem 1rem;
+  border-bottom-color: var(--sigma-border);
+}
+
+.table-sigma tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Kotak pratinjau Label QR */
+.qr-label-box {
+  max-width: 250px;
+  background-color: #FFFFFF;
+  border: 1px dashed var(--sigma-border);
+  border-radius: 12px;
+}
+
+.qr-image {
+  width: 200px;
+  height: 200px;
+  object-fit: contain;
+}
+
+/* ==========================================================================
+   ATURAN CETAK (@MEDIA PRINT): HANYA MENCETAK KARTU LABEL QR SECARA RAPI
+   ========================================================================== */
+
+@media print {
+  /* Sembunyikan seluruh kerangka navigasi, sidebar, footer, modal, dan elemen non-label */
+  .sigma-navbar,
+  .sigma-sidebar,
+  .sidebar-backdrop,
+  .sigma-footer,
+  .modal,
+  .modal-backdrop,
+  .no-print {
+    display: none !important;
+  }
+
+  /* Reset tata letak flex/padding agar halaman cetak bersih dari ruang kosong */
+  html,
+  body,
+  body.app-body,
+  .app-layout,
+  .app-main-column,
+  main.content {
+    display: block !important;
+    min-height: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background-color: #FFFFFF !important;
+  }
+
+  .qr-print-column {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .qr-print-card {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  /* Bingkai label stiker perangkat fisik dengan kode aset jelas di bawah QR */
+  .qr-label-box {
+    max-width: 280px !important;
+    margin: 1.5rem auto !important;
+    padding: 1.25rem !important;
+    border: 2px solid #0F2933 !important;
+    border-radius: 10px !important;
+    page-break-inside: avoid;
+  }
+
+  .qr-print-brand {
+    display: block !important;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #0F2933;
+    margin-bottom: 0.5rem;
+  }
+
+  .qr-image {
+    width: 210px !important;
+    height: 210px !important;
+  }
+
+  .qr-print-code {
+    font-size: 1.25rem !important;
+    color: #000000 !important;
+    margin-top: 0.6rem !important;
+  }
+
+  .qr-print-name {
+    font-size: 0.85rem !important;
+    color: #0F2933 !important;
+    margin-top: 0.2rem;
+  }
+}

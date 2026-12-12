@@ -1,0 +1,242 @@
+<%- include('../partials/header', { title: typeof title !== 'undefined' ? title : asset.kode_aset }) %>
+
+<%
+  const isAdmin = currentUser && currentUser.role === 'admin';
+  const kategoriLabel = asset.kategori === 'networking_tools' ? 'Networking Tools' : 'Hardware';
+%>
+
+<!-- Header halaman detail aset (disembunyikan saat cetak label QR) -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4 no-print">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="kode-aset badge-sigma badge-sigma-info"><%= asset.kode_aset %></span>
+      <span class="badge-sigma <%= statusBadge(asset.status) %>"><%= asset.status %></span>
+    </div>
+    <h1 class="page-title mb-0"><%= asset.kode_aset %> &mdash; <%= asset.nama_aset %></h1>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+    <a href="/assets" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1">
+      <i class="bi bi-arrow-left"></i>
+      <span>Kembali</span>
+    </a>
+
+    <% if (isAdmin) { %>
+      <a href="/assets/<%= asset.id %>/edit" class="btn btn-outline-primary d-inline-flex align-items-center gap-1">
+        <i class="bi bi-pencil"></i>
+        <span>Edit</span>
+      </a>
+
+      <button
+        type="button"
+        class="btn btn-outline-danger d-inline-flex align-items-center gap-1"
+        data-confirm-action="/assets/<%= asset.id %>/delete"
+        data-confirm-title="Hapus Aset?"
+        data-confirm-message="Apakah Anda yakin ingin menghapus aset <%= asset.kode_aset %> (<%= asset.nama_aset %>)? Tindakan ini tidak dapat dibatalkan."
+        data-confirm-label="Ya, Hapus"
+      >
+        <i class="bi bi-trash"></i>
+        <span>Hapus</span>
+      </button>
+    <% } %>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Kolom kiri: Informasi detail aset dan dua tabel riwayat (disembunyikan saat cetak) -->
+  <div class="col-12 col-lg-8 no-print">
+    <!-- Kartu informasi spesifikasi aset -->
+    <div class="card-sigma p-4 mb-4">
+      <h2 class="h6 fw-bold text-uppercase text-secondary mb-3">Informasi Perangkat</h2>
+
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <div class="small text-secondary">Kode Aset</div>
+          <div class="kode-aset fw-semibold"><%= asset.kode_aset %></div>
+        </div>
+        <div class="col-sm-6">
+          <div class="small text-secondary">Nama Aset</div>
+          <div class="fw-semibold"><%= asset.nama_aset %></div>
+        </div>
+        <div class="col-sm-4">
+          <div class="small text-secondary">Kategori</div>
+          <div class="fw-medium"><%= kategoriLabel %></div>
+        </div>
+        <div class="col-sm-4">
+          <div class="small text-secondary">Kondisi</div>
+          <div class="fw-medium"><%= asset.kondisi %></div>
+        </div>
+        <div class="col-sm-4">
+          <div class="small text-secondary">Status Saat Ini</div>
+          <div>
+            <span class="badge-sigma <%= statusBadge(asset.status) %>"><%= asset.status %></span>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="small text-secondary">Spesifikasi</div>
+          <div class="p-2 px-3 rounded bg-light border small mt-1">
+            <%= asset.spesifikasi || '-' %>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="small text-secondary">Didaftarkan Pada</div>
+          <div class="small fw-medium"><%= formatDateTime(asset.created_at) %> WIB</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="small text-secondary">Terakhir Diperbarui</div>
+          <div class="small fw-medium"><%= formatDateTime(asset.updated_at) %> WIB</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabel Riwayat Pemakaian (5 terakhir) -->
+    <div class="card-sigma overflow-hidden mb-4">
+      <div class="px-4 py-3 border-bottom bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Riwayat Pemakaian</h2>
+        <span class="small text-secondary">5 catatan terakhir</span>
+      </div>
+
+      <% if (!history.logbooks || history.logbooks.length === 0) { %>
+        <div class="p-4 text-center text-secondary small">
+          Belum ada riwayat
+        </div>
+      <% } else { %>
+        <div class="table-responsive">
+          <table class="table table-sigma align-middle mb-0 small">
+            <thead>
+              <tr>
+                <th scope="col">Waktu Mulai</th>
+                <th scope="col">Waktu Selesai</th>
+                <% if (isAdmin) { %>
+                  <th scope="col">Peminjam</th>
+                <% } %>
+                <th scope="col">Keperluan</th>
+                <th scope="col">Kondisi Akhir</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% history.logbooks.forEach((log) => { %>
+                <tr>
+                  <td class="text-nowrap"><%= formatDateTime(log.waktu_mulai) %></td>
+                  <td class="text-nowrap"><%= formatDateTime(log.waktu_selesai) %></td>
+                  <% if (isAdmin) { %>
+                    <td class="fw-medium"><%= log.user_name %></td>
+                  <% } %>
+                  <td><%= log.keperluan %></td>
+                  <td><%= log.kondisi_akhir || '-' %></td>
+                  <td class="text-nowrap">
+                    <span class="badge-sigma <%= statusBadge(log.status) %>"><%= log.status %></span>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Tabel Riwayat Pemeliharaan (5 terakhir) -->
+    <div class="card-sigma overflow-hidden">
+      <div class="px-4 py-3 border-bottom bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Riwayat Pemeliharaan</h2>
+        <span class="small text-secondary">5 catatan terakhir</span>
+      </div>
+
+      <% if (!history.maintenances || history.maintenances.length === 0) { %>
+        <div class="p-4 text-center text-secondary small">
+          Belum ada riwayat
+        </div>
+      <% } else { %>
+        <div class="table-responsive">
+          <table class="table table-sigma align-middle mb-0 small">
+            <thead>
+              <tr>
+                <th scope="col">Tanggal</th>
+                <th scope="col">Jenis</th>
+                <% if (isAdmin) { %>
+                  <th scope="col">Pelapor</th>
+                  <th scope="col">PIC Admin</th>
+                  <th scope="col">No. Berita Acara</th>
+                <% } %>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% history.maintenances.forEach((mnt) => { %>
+                <tr>
+                  <td class="text-nowrap"><%= formatDateTime(mnt.created_at) %></td>
+                  <td><%= mnt.jenis %></td>
+                  <% if (isAdmin) { %>
+                    <td class="fw-medium"><%= mnt.pelapor_name %></td>
+                    <td><%= mnt.pic_admin_name || '-' %></td>
+                    <td>
+                      <% if (mnt.no_berita_acara) { %>
+                        <span class="kode-aset"><%= mnt.no_berita_acara %></span>
+                      <% } else { %>
+                        -
+                      <% } %>
+                    </td>
+                  <% } %>
+                  <td class="text-nowrap">
+                    <span class="badge-sigma <%= statusBadge(mnt.status) %>"><%= mnt.status %></span>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Kolom kanan: Kartu Label QR (satu-satunya area yang tampil saat window.print) -->
+  <div class="col-12 col-lg-4 qr-print-column">
+    <div class="card-sigma p-4 text-center qr-print-card">
+      <h2 class="h6 fw-bold mb-1 no-print">Label QR</h2>
+      <p class="small text-secondary mb-3 no-print">
+        Pindai kode QR ini untuk membuka halaman detail aset secara cepat.
+      </p>
+
+      <!-- Kotak gambar QR dan kode aset di bawahnya -->
+      <div class="qr-label-box mx-auto p-3 mb-3">
+        <div class="qr-print-brand d-none">SIGMA &mdash; INVENTARIS INFRASTRUKTUR TI</div>
+        <img
+          src="<%= qrDataUrl %>"
+          alt="Label QR <%= asset.kode_aset %>"
+          class="img-fluid qr-image"
+        >
+        <div class="kode-aset fw-bold mt-2 qr-print-code"><%= asset.kode_aset %></div>
+        <div class="small text-secondary qr-print-name"><%= asset.nama_aset %></div>
+      </div>
+
+      <!-- URL tujuan QR -->
+      <div class="small text-secondary text-break mb-3 no-print" style="font-size: 0.75rem;">
+        <%= qrTarget %>
+      </div>
+
+      <!-- Tombol Unduh PNG dan Cetak Label -->
+      <div class="d-grid gap-2 no-print">
+        <a
+          href="<%= qrDataUrl %>"
+          download="QR-<%= asset.kode_aset %>.png"
+          class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2"
+        >
+          <i class="bi bi-download"></i>
+          <span>Unduh PNG</span>
+        </a>
+
+        <button
+          type="button"
+          onclick="window.print()"
+          class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2"
+        >
+          <i class="bi bi-printer"></i>
+          <span>Cetak Label</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
