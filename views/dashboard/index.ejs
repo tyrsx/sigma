@@ -1,96 +1,452 @@
 <%- include('../partials/header', { title: typeof title !== 'undefined' ? title : 'Dashboard' }) %>
 
-<!-- Header halaman Dashboard -->
+<%
+  const isAdmin = currentUser && currentUser.role === 'admin';
+%>
+
+<!-- Header sapaan pengguna sesuai peran -->
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
   <div>
-    <h1 class="page-title">Dashboard</h1>
+    <h1 class="page-title">Halo, <%= currentUser.name %></h1>
     <p class="text-secondary mb-0">
-      Halo, <strong><%= currentUser ? currentUser.name : 'Pengguna' %></strong>
+      <% if (isAdmin) { %>
+        Ringkasan status inventaris, tren pemakaian perangkat, dan tindak lanjut pemeliharaan laboratorium.
+      <% } else { %>
+        Pantau pemakaian perangkat aktif, status laporan kendala Anda, serta ketersediaan aset laboratorium.
+      <% } %>
     </p>
   </div>
+
+  <% if (isAdmin && data && data.assetCounts) { %>
+    <div class="flex-shrink-0">
+      <span class="badge-sigma badge-sigma-primary px-3 py-2">
+        Total Inventaris: <%= data.assetCounts.total || 0 %> Aset
+      </span>
+    </div>
+  <% } %>
 </div>
 
-<!-- Kartu selamat datang yang menampilkan informasi role aktif -->
-<div class="card-sigma p-4 mb-4">
-  <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-    <div>
-      <div class="d-flex align-items-center gap-2 mb-2">
-        <span class="badge-sigma badge-sigma-info">
-          Role: <%= currentUser && currentUser.role === 'admin' ? 'Admin' : 'User' %>
-        </span>
+<% if (isAdmin) { %>
+  <%
+    const counts = data.assetCounts || {};
+    const adminCards = [
+      {
+        status: 'Tersedia',
+        count: counts.Tersedia || 0,
+        icon: 'bi-check-circle',
+        iconClass: 'stat-icon-success',
+        desc: 'Siap digunakan di lab',
+      },
+      {
+        status: 'Digunakan',
+        count: counts.Digunakan || 0,
+        icon: 'bi-laptop',
+        iconClass: 'stat-icon-info',
+        desc: 'Sedang aktif dipakai',
+      },
+      {
+        status: 'Pemeliharaan',
+        count: counts.Pemeliharaan || 0,
+        icon: 'bi-tools',
+        iconClass: 'stat-icon-warning',
+        desc: 'Dalam proses perbaikan',
+      },
+      {
+        status: 'Rusak',
+        count: counts.Rusak || 0,
+        icon: 'bi-exclamation-octagon',
+        iconClass: 'stat-icon-danger',
+        desc: 'Tidak layak beroperasi',
+      },
+    ];
+
+    const tiketMenunggu = (data.attention && data.attention.tiketMenunggu) || [];
+    const logbookLama = (data.attention && data.attention.logbookLama) || [];
+    const hasAnyAttention = tiketMenunggu.length > 0 || logbookLama.length > 0;
+    const recentActivity = data.recentActivity || [];
+  %>
+
+  <!-- Baris 4 kartu jumlah aset per status -->
+  <div class="row g-3 mb-4">
+    <% adminCards.forEach((card) => { %>
+      <div class="col-6 col-xl-3">
+        <div class="card-sigma stat-card p-3 p-md-4 h-100">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+            <div class="stat-icon-wrap <%= card.iconClass %>">
+              <i class="bi <%= card.icon %> fs-5"></i>
+            </div>
+            <span class="badge-sigma <%= statusBadge(card.status) %>"><%= card.status %></span>
+          </div>
+          <div class="stat-value"><%= card.count %></div>
+          <div class="small text-secondary"><%= card.desc %></div>
+        </div>
       </div>
-      <h2 class="h5 fw-bold mb-1">
-        Selamat Datang di <%= typeof APP_NAME !== 'undefined' ? APP_NAME : 'SIGMA' %>
-      </h2>
-      <p class="text-secondary mb-0">
-        <% if (currentUser && currentUser.role === 'admin') { %>
-          Anda masuk sebagai <strong>Admin (PIC Infrastruktur TI)</strong>. Anda memiliki akses penuh untuk mengelola data inventaris aset, memantau logbook peminjaman, serta memproses tiket pemeliharaan dan Berita Acara.
-        <% } else { %>
-          Anda masuk sebagai <strong>User</strong>. Anda dapat melihat daftar ketersediaan aset, mencatat peminjaman dan pengembalian pada logbook, serta melaporkan kendala perangkat.
-        <% } %>
-      </p>
+    <% }) %>
+  </div>
+
+  <!-- Dua kartu grafik berdampingan: Status Aset (donat) & Pemakaian 7 Hari Terakhir (batang) -->
+  <div class="row g-4 mb-4">
+    <div class="col-12 col-lg-5">
+      <div class="card-sigma p-3 p-md-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h6 fw-bold mb-0">Status Aset</h2>
+          <span class="small text-secondary">Distribusi kondisi</span>
+        </div>
+        <div class="chart-container">
+          <canvas id="chartStatus"></canvas>
+        </div>
+      </div>
     </div>
-    <div class="text-md-end flex-shrink-0">
-      <a href="/assets" class="btn btn-primary d-inline-flex align-items-center gap-2">
-        <i class="bi bi-box-seam"></i>
-        <span>Lihat Inventaris Aset</span>
+
+    <div class="col-12 col-lg-7">
+      <div class="card-sigma p-3 p-md-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h6 fw-bold mb-0">Pemakaian 7 Hari Terakhir</h2>
+          <span class="small text-secondary">Jumlah check-in per hari</span>
+        </div>
+        <div class="chart-container">
+          <canvas id="chartUsage"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Baris bawah Admin: Kartu Perlu Tindakan & Kartu Aktivitas Terbaru -->
+  <div class="row g-4">
+    <!-- Kartu Perlu Tindakan -->
+    <div class="col-12 col-lg-6">
+      <div class="card-sigma p-3 p-md-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-bell-fill text-warning"></i>
+            <h2 class="h6 fw-bold mb-0">Perlu Tindakan</h2>
+          </div>
+          <span class="badge-sigma badge-sigma-secondary">
+            <%= tiketMenunggu.length + logbookLama.length %> item
+          </span>
+        </div>
+
+        <% if (!hasAnyAttention) { %>
+          <div class="text-center py-4 text-secondary small">
+            <i class="bi bi-check-circle text-success me-1"></i>
+            Tidak ada yang perlu ditindaklanjuti
+          </div>
+        <% } else { %>
+          <!-- Daftar 1: Tiket Menunggu -->
+          <div class="mb-4">
+            <div class="small fw-bold text-uppercase text-secondary mb-2">
+              Tiket Menunggu (<%= tiketMenunggu.length %>)
+            </div>
+
+            <% if (tiketMenunggu.length === 0) { %>
+              <div class="small text-secondary fst-italic">
+                Tidak ada yang perlu ditindaklanjuti
+              </div>
+            <% } else { %>
+              <div class="list-group list-group-flush border rounded-3 overflow-hidden">
+                <% tiketMenunggu.forEach((tiket) => { %>
+                  <div class="list-group-item d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 py-2 px-3">
+                    <div class="min-w-0">
+                      <a href="/maintenances/<%= tiket.id %>" class="fw-semibold text-decoration-none d-block text-truncate">
+                        <span class="kode-aset"><%= tiket.kode_aset %></span> &mdash; <%= tiket.nama_aset %>
+                      </a>
+                      <div class="small text-secondary">
+                        <span class="badge-sigma <%= tiket.jenis === 'Rutin' ? 'badge-sigma-info' : 'badge-sigma-warning' %> me-1">
+                          <%= tiket.jenis %>
+                        </span>
+                        <span><%= formatDateTime(tiket.created_at) %></span>
+                      </div>
+                    </div>
+                    <div class="flex-shrink-0">
+                      <a href="/maintenances/<%= tiket.id %>/process" class="btn btn-sm btn-primary">
+                        Proses
+                      </a>
+                    </div>
+                  </div>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+
+          <!-- Daftar 2: Logbook Aktif > 24 Jam -->
+          <div>
+            <div class="small fw-bold text-uppercase text-secondary mb-2">
+              Logbook Aktif Lebih dari 24 Jam (<%= logbookLama.length %>)
+            </div>
+
+            <% if (logbookLama.length === 0) { %>
+              <div class="small text-secondary fst-italic">
+                Tidak ada yang perlu ditindaklanjuti
+              </div>
+            <% } else { %>
+              <div class="list-group list-group-flush border rounded-3 overflow-hidden">
+                <% logbookLama.forEach((log) => { %>
+                  <a href="/logbooks/<%= log.id %>" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2 py-2 px-3">
+                    <div class="min-w-0">
+                      <div class="fw-semibold text-dark text-truncate">
+                        <span class="kode-aset"><%= log.kode_aset %></span> &mdash; <%= log.nama_aset %>
+                      </div>
+                      <div class="small text-secondary">
+                        Pengguna: <span class="fw-medium"><%= log.nama_pengguna || log.user_name || '-' %></span>
+                      </div>
+                    </div>
+                    <span class="badge-sigma badge-sigma-warning flex-shrink-0">
+                      <%= formatDuration(log.durasi_detik) %>
+                    </span>
+                  </a>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Kartu Aktivitas Terbaru (5 baris gabungan Logbook dan Tiket) -->
+    <div class="col-12 col-lg-6">
+      <div class="card-sigma p-3 p-md-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-clock-history text-primary"></i>
+            <h2 class="h6 fw-bold mb-0">Aktivitas Terbaru</h2>
+          </div>
+          <span class="small text-secondary">5 catatan terkini</span>
+        </div>
+
+        <% if (recentActivity.length === 0) { %>
+          <div class="text-center py-4 text-secondary small">
+            Belum ada aktivitas pemakaian maupun pemeliharaan tercatat.
+          </div>
+        <% } else { %>
+          <div class="activity-list">
+            <% recentActivity.forEach((act) => { %>
+              <% const isLogbookAct = act.jenis === 'Logbook'; %>
+              <div class="activity-item d-flex align-items-start gap-3">
+                <div class="activity-icon <%= isLogbookAct ? 'stat-icon-info' : 'stat-icon-warning' %> flex-shrink-0">
+                  <i class="bi <%= isLogbookAct ? 'bi-box-arrow-in-right' : 'bi-exclamation-triangle' %>"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                  <div class="small fw-medium text-dark">
+                    <% if (act.url) { %>
+                      <a href="<%= act.url %>" class="text-decoration-none text-dark"><%= act.teks %></a>
+                    <% } else { %>
+                      <%= act.teks %>
+                    <% } %>
+                  </div>
+                  <div class="small text-secondary">
+                    <span class="badge-sigma <%= isLogbookAct ? 'badge-sigma-info' : 'badge-sigma-warning' %> me-1">
+                      <%= act.jenis %>
+                    </span>
+                    <span><%= formatDateTime(act.waktu) %></span>
+                  </div>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data JSON aman dari XSS dan pemuatan Chart.js khusus Admin -->
+  <script type="application/json" id="dashboard-data"><%- JSON.stringify(chartData || {}).replace(/</g, '\\u003c') %></script>
+
+<% } else { %>
+  <%
+    const ticketCounts = data.ticketCounts || {};
+    const userCards = [
+      {
+        label: 'Logbook Aktif Saya',
+        count: data.activeLogbooks || 0,
+        badge: 'Aktif',
+        icon: 'bi-journal-check',
+        iconClass: 'stat-icon-info',
+      },
+      {
+        label: 'Tiket Menunggu',
+        count: ticketCounts.Menunggu || 0,
+        badge: 'Menunggu',
+        icon: 'bi-hourglass-split',
+        iconClass: 'stat-icon-warning',
+      },
+      {
+        label: 'Tiket Diproses',
+        count: ticketCounts.Diproses || 0,
+        badge: 'Diproses',
+        icon: 'bi-gear-wide-connected',
+        iconClass: 'stat-icon-primary',
+      },
+      {
+        label: 'Aset Tersedia',
+        count: data.availableAssets || 0,
+        badge: 'Tersedia',
+        icon: 'bi-check-circle',
+        iconClass: 'stat-icon-success',
+      },
+    ];
+
+    const recentLogbooks = data.recentLogbooks || [];
+    const recentTickets = data.recentTickets || [];
+  %>
+
+  <!-- Baris 4 kartu ringkasan User -->
+  <div class="row g-3 mb-4">
+    <% userCards.forEach((card) => { %>
+      <div class="col-6 col-xl-3">
+        <div class="card-sigma stat-card p-3 p-md-4 h-100">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+            <div class="stat-icon-wrap <%= card.iconClass %>">
+              <i class="bi <%= card.icon %> fs-5"></i>
+            </div>
+            <span class="badge-sigma <%= statusBadge(card.badge) %>"><%= card.badge %></span>
+          </div>
+          <div class="stat-value"><%= card.count %></div>
+          <div class="small text-secondary fw-medium"><%= card.label %></div>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+
+  <!-- Dua tombol pintas besar: Check-in Aset & Lapor Kendala -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-6">
+      <a href="/logbooks/new" class="card-sigma quick-action-card p-4 d-flex align-items-center gap-3 text-decoration-none h-100">
+        <div class="stat-icon-wrap stat-icon-primary flex-shrink-0" style="width: 52px; height: 52px;">
+          <i class="bi bi-box-arrow-in-right fs-4"></i>
+        </div>
+        <div class="flex-grow-1">
+          <div class="h6 fw-bold text-dark mb-1">Check-in Aset</div>
+          <div class="small text-secondary">
+            Mulai pemakaian perangkat laboratorium yang berstatus Tersedia
+          </div>
+        </div>
+        <i class="bi bi-chevron-right text-secondary"></i>
+      </a>
+    </div>
+
+    <div class="col-12 col-md-6">
+      <a href="/maintenances/new" class="card-sigma quick-action-card p-4 d-flex align-items-center gap-3 text-decoration-none h-100">
+        <div class="stat-icon-wrap stat-icon-warning flex-shrink-0" style="width: 52px; height: 52px;">
+          <i class="bi bi-exclamation-triangle fs-4"></i>
+        </div>
+        <div class="flex-grow-1">
+          <div class="h6 fw-bold text-dark mb-1">Lapor Kendala</div>
+          <div class="small text-secondary">
+            Laporkan gangguan atau kerusakan perangkat agar segera ditangani
+          </div>
+        </div>
+        <i class="bi bi-chevron-right text-secondary"></i>
       </a>
     </div>
   </div>
-</div>
 
-<!-- 3 kartu placeholder yang akan diisi ringkasan statistik dan grafik pada Langkah 6 -->
-<div class="row g-3">
-  <div class="col-12 col-md-4">
-    <div class="card-sigma p-4 h-100 d-flex flex-column justify-content-between">
-      <div>
-        <div class="d-flex align-items-center justify-content-between mb-3">
-          <div class="placeholder-icon-box">
-            <i class="bi bi-box-seam fs-4"></i>
-          </div>
-          <span class="badge-sigma badge-sigma-secondary">Segera hadir</span>
+  <!-- Dua tabel kecil berdampingan: Logbook Terbaru Saya & Tiket Terbaru Saya -->
+  <div class="row g-4">
+    <!-- Logbook Terbaru Saya -->
+    <div class="col-12 col-lg-6">
+      <div class="card-sigma overflow-hidden h-100">
+        <div class="d-flex justify-content-between align-items-center px-3 px-md-4 py-3 border-bottom bg-white">
+          <span class="fw-bold">Logbook Terbaru Saya</span>
+          <a href="/logbooks" class="small text-decoration-none">Lihat Semua</a>
         </div>
-        <h3 class="h6 fw-bold mb-1">Ringkasan Status Aset</h3>
-        <p class="text-secondary small mb-0">
-          Statistik jumlah aset tersedia, digunakan, dalam pemeliharaan, dan rusak akan ditampilkan di sini pada Langkah 6.
-        </p>
+
+        <% if (recentLogbooks.length === 0) { %>
+          <div class="p-4 text-center text-secondary small">
+            Belum ada riwayat pemakaian perangkat Anda.
+          </div>
+        <% } else { %>
+          <div class="table-responsive">
+            <table class="table table-sigma table-hover align-middle mb-0 small">
+              <thead>
+                <tr>
+                  <th scope="col">Aset</th>
+                  <th scope="col">Mulai</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" class="text-end">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% recentLogbooks.forEach((item) => { %>
+                  <tr>
+                    <td>
+                      <div class="kode-aset fw-semibold"><%= item.kode_aset %></div>
+                      <div class="text-secondary text-truncate" style="max-width: 170px;"><%= item.nama_aset %></div>
+                    </td>
+                    <td class="text-nowrap"><%= formatDateTime(item.waktu_mulai) %></td>
+                    <td class="text-nowrap">
+                      <span class="badge-sigma <%= statusBadge(item.status) %>"><%= item.status %></span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                      <a href="/logbooks/<%= item.id %>" class="btn btn-sm btn-outline-primary">
+                        Detail
+                      </a>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Tiket Terbaru Saya -->
+    <div class="col-12 col-lg-6">
+      <div class="card-sigma overflow-hidden h-100">
+        <div class="d-flex justify-content-between align-items-center px-3 px-md-4 py-3 border-bottom bg-white">
+          <span class="fw-bold">Tiket Terbaru Saya</span>
+          <a href="/maintenances" class="small text-decoration-none">Lihat Semua</a>
+        </div>
+
+        <% if (recentTickets.length === 0) { %>
+          <div class="p-4 text-center text-secondary small">
+            Belum ada laporan kendala yang Anda buat.
+          </div>
+        <% } else { %>
+          <div class="table-responsive">
+            <table class="table table-sigma table-hover align-middle mb-0 small">
+              <thead>
+                <tr>
+                  <th scope="col">Aset</th>
+                  <th scope="col">Jenis</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" class="text-end">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% recentTickets.forEach((item) => { %>
+                  <tr>
+                    <td>
+                      <div class="kode-aset fw-semibold"><%= item.kode_aset %></div>
+                      <div class="text-secondary text-truncate" style="max-width: 170px;"><%= item.nama_aset %></div>
+                    </td>
+                    <td class="text-nowrap">
+                      <span class="badge-sigma <%= item.jenis === 'Rutin' ? 'badge-sigma-info' : 'badge-sigma-warning' %>">
+                        <%= item.jenis %>
+                      </span>
+                    </td>
+                    <td class="text-nowrap">
+                      <span class="badge-sigma <%= statusBadge(item.status) %>"><%= item.status %></span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                      <a href="/maintenances/<%= item.id %>" class="btn btn-sm btn-outline-primary">
+                        Detail
+                      </a>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
       </div>
     </div>
   </div>
+<% } %>
 
-  <div class="col-12 col-md-4">
-    <div class="card-sigma p-4 h-100 d-flex flex-column justify-content-between">
-      <div>
-        <div class="d-flex align-items-center justify-content-between mb-3">
-          <div class="placeholder-icon-box">
-            <i class="bi bi-journal-text fs-4"></i>
-          </div>
-          <span class="badge-sigma badge-sigma-secondary">Segera hadir</span>
-        </div>
-        <h3 class="h6 fw-bold mb-1">Logbook Peminjaman Aktif</h3>
-        <p class="text-secondary small mb-0">
-          Daftar peminjaman infrastruktur TI yang sedang berlangsung akan ditampilkan di sini pada Langkah 6.
-        </p>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-12 col-md-4">
-    <div class="card-sigma p-4 h-100 d-flex flex-column justify-content-between">
-      <div>
-        <div class="d-flex align-items-center justify-content-between mb-3">
-          <div class="placeholder-icon-box">
-            <i class="bi bi-tools fs-4"></i>
-          </div>
-          <span class="badge-sigma badge-sigma-secondary">Segera hadir</span>
-        </div>
-        <h3 class="h6 fw-bold mb-1">Antrean Pemeliharaan</h3>
-        <p class="text-secondary small mb-0">
-          Ringkasan tiket pemeliharaan yang menunggu tindak lanjut dan progres penanganan akan hadir pada Langkah 6.
-        </p>
-      </div>
-    </div>
-  </div>
-</div>
+<% if (isAdmin) { %>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="/js/dashboard.js"></script>
+<% } %>
 
 <%- include('../partials/footer') %>

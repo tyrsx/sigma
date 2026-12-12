@@ -1,5 +1,6 @@
 /**
  * Pusat penggabungan seluruh rute aplikasi SIGMA.
+ * Seluruh rute placeholder telah dibersihkan dan digantikan oleh modul lengkap.
  */
 
 const express = require('express');
@@ -8,7 +9,7 @@ const dashboardRoutes = require('./dashboardRoutes');
 const assetRoutes = require('./assetRoutes');
 const logbookRoutes = require('./logbookRoutes');
 const maintenanceRoutes = require('./maintenanceRoutes');
-const placeholderRoutes = require('./placeholderRoutes');
+const profileRoutes = require('./profileRoutes');
 
 const router = express.Router();
 
@@ -26,6 +27,6 @@ router.use('/', dashboardRoutes);
 router.use('/assets', assetRoutes);
 router.use('/logbooks', logbookRoutes);
 router.use('/maintenances', maintenanceRoutes);
-router.use('/', placeholderRoutes);
+router.use('/profile', profileRoutes);
 
 module.exports = router;
