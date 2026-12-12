@@ -1,0 +1,265 @@
+<%- include('../partials/header', { title: typeof title !== 'undefined' ? title : `Detail Tiket #${(typeof maintenance !== 'undefined' ? maintenance.id : item.id)}` }) %>
+
+<%
+  const ticket =
+    typeof maintenance !== 'undefined' && maintenance
+      ? maintenance
+      : (typeof item !== 'undefined' && item ? item : {});
+
+  const isAdmin = currentUser && currentUser.role === 'admin';
+  const isReporter = currentUser && ticket.pelapor_id === currentUser.id;
+  const canEditOrCancel = ticket.status === 'Menunggu' && (isReporter || isAdmin);
+
+  // Urutan tahap untuk stepper 3 langkah (Menunggu -> Diproses -> Selesai)
+  const steps = ['Menunggu', 'Diproses', 'Selesai'];
+  const currentStepIndex = Math.max(0, steps.indexOf(ticket.status));
+%>
+
+<!-- Header halaman detail tiket beserta tombol aksi kontekstual -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="kode-aset badge-sigma badge-sigma-secondary">TIKET #<%= ticket.id %></span>
+      <span class="badge-sigma <%= ticket.jenis === 'Rutin' ? 'badge-sigma-info' : 'badge-sigma-warning' %>">
+        <%= ticket.jenis %>
+      </span>
+      <span class="badge-sigma <%= statusBadge(ticket.status) %>"><%= ticket.status %></span>
+    </div>
+    <h1 class="page-title mb-0">Detail Pemeliharaan &mdash; <%= ticket.kode_aset %></h1>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+    <a href="/maintenances" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1">
+      <i class="bi bi-arrow-left"></i>
+      <span>Kembali</span>
+    </a>
+
+    <% if (ticket.status === 'Menunggu') { %>
+      <% if (isAdmin) { %>
+        <a href="/maintenances/<%= ticket.id %>/process" class="btn btn-primary d-inline-flex align-items-center gap-1">
+          <i class="bi bi-play-circle"></i>
+          <span>Proses</span>
+        </a>
+      <% } %>
+
+      <% if (canEditOrCancel) { %>
+        <a href="/maintenances/<%= ticket.id %>/edit" class="btn btn-outline-primary d-inline-flex align-items-center gap-1">
+          <i class="bi bi-pencil"></i>
+          <span>Ubah</span>
+        </a>
+
+        <button
+          type="button"
+          class="btn btn-outline-danger d-inline-flex align-items-center gap-1"
+          data-confirm-action="/maintenances/<%= ticket.id %>/delete"
+          data-confirm-title="Batalkan Tiket Pemeliharaan?"
+          data-confirm-message="Apakah Anda yakin ingin membatalkan tiket pemeliharaan untuk aset <%= ticket.kode_aset %>?"
+          data-confirm-label="Ya, Batalkan"
+        >
+          <i class="bi bi-x-circle"></i>
+          <span>Batalkan</span>
+        </button>
+      <% } %>
+    <% } else if (ticket.status === 'Diproses' && isAdmin) { %>
+      <a href="/maintenances/<%= ticket.id %>/complete" class="btn btn-primary d-inline-flex align-items-center gap-1">
+        <i class="bi bi-check2-square"></i>
+        <span>Selesaikan</span>
+      </a>
+    <% } else if (ticket.status === 'Selesai' && isAdmin) { %>
+      <% if (ticket.status_ba === 'Terbit') { %>
+        <form action="/maintenances/<%= ticket.id %>/verify-ba" method="POST" class="d-inline m-0">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" class="btn btn-success d-inline-flex align-items-center gap-1">
+            <i class="bi bi-patch-check"></i>
+            <span>Verifikasi BA</span>
+          </button>
+        </form>
+      <% } %>
+
+      <button
+        type="button"
+        class="btn btn-outline-danger d-inline-flex align-items-center gap-1"
+        data-confirm-action="/maintenances/<%= ticket.id %>/delete"
+        data-confirm-title="Hapus Tiket Pemeliharaan?"
+        data-confirm-message="Apakah Anda yakin ingin menghapus riwayat tiket pemeliharaan <%= ticket.kode_aset %>? Status aset saat ini tidak akan berubah."
+        data-confirm-label="Ya, Hapus"
+      >
+        <i class="bi bi-trash"></i>
+        <span>Hapus</span>
+      </button>
+    <% } %>
+  </div>
+</div>
+
+<!-- Stepper 3 langkah progres tiket: Menunggu -> Diproses -> Selesai -->
+<div class="card-sigma p-3 p-md-4 mb-4">
+  <div class="row g-3 text-center">
+    <% steps.forEach((stepName, idx) => { %>
+      <%
+        const isDone = idx < currentStepIndex;
+        const isCurrent = idx === currentStepIndex;
+        const stepStateClass = isCurrent ? 'step-current' : (isDone ? 'step-done' : 'step-todo');
+      %>
+      <div class="col-4">
+        <div class="p-2 p-sm-3 rounded-3 border h-100 d-flex flex-column align-items-center justify-content-center step-item <%= stepStateClass %>">
+          <div class="mb-1">
+            <% if (isDone) { %>
+              <span class="badge rounded-pill bg-success">
+                <i class="bi bi-check-lg"></i>
+              </span>
+            <% } else if (isCurrent) { %>
+              <span class="badge rounded-pill step-badge-current">
+                <%= idx + 1 %>
+              </span>
+            <% } else { %>
+              <span class="badge rounded-pill bg-secondary bg-opacity-50">
+                <%= idx + 1 %>
+              </span>
+            <% } %>
+          </div>
+          <div class="small <%= isCurrent ? 'fw-bold text-dark' : (isDone ? 'fw-semibold text-success' : 'text-secondary') %>">
+            <%= stepName %>
+          </div>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<!-- Kartu informasi tiket pemeliharaan -->
+<div class="card-sigma p-4 mb-4">
+  <h2 class="h6 fw-bold text-uppercase text-secondary mb-3">Informasi Tiket Pemeliharaan</h2>
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="small text-secondary">Perangkat / Aset</div>
+      <div>
+        <a href="/assets/<%= ticket.asset_id %>" class="fw-semibold text-decoration-none">
+          <span class="kode-aset"><%= ticket.kode_aset %></span> &mdash; <%= ticket.nama_aset %>
+        </a>
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <div class="small text-secondary">Jenis Pemeliharaan</div>
+      <div>
+        <span class="badge-sigma <%= ticket.jenis === 'Rutin' ? 'badge-sigma-info' : 'badge-sigma-warning' %>">
+          <%= ticket.jenis %>
+        </span>
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <div class="small text-secondary">Status Tiket</div>
+      <div>
+        <span class="badge-sigma <%= statusBadge(ticket.status) %>"><%= ticket.status %></span>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="small text-secondary">Pelapor</div>
+      <div class="fw-medium">
+        <%= ticket.pelapor_name || '-' %>
+        <% if (ticket.pelapor_username) { %>
+          <span class="text-secondary fw-normal small">(<%= ticket.pelapor_username %>)</span>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="small text-secondary">PIC Admin Penanggung Jawab</div>
+      <div class="fw-medium"><%= ticket.pic_admin_name || ticket.pic_name || '-' %></div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="small text-secondary">Referensi SOP</div>
+      <div class="fw-medium">
+        <% if (ticket.sop_ref) { %>
+          <span class="kode-aset fw-semibold"><%= ticket.sop_ref %></span>
+          <% if (ticket.sop_nama) { %>
+            <span class="small text-secondary">&mdash; <%= ticket.sop_nama %></span>
+          <% } %>
+        <% } else { %>
+          -
+        <% } %>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <div class="small text-secondary">Deskripsi Kendala</div>
+      <div class="p-3 rounded bg-light border small mt-1">
+        <%= ticket.deskripsi_kendala %>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <div class="small text-secondary">Bukti Pendukung</div>
+      <div class="p-2 px-3 rounded bg-light border small mt-1 text-break">
+        <%= ticket.bukti_url || '-' %>
+      </div>
+    </div>
+
+    <div class="col-sm-6">
+      <div class="small text-secondary">Dibuat Pada</div>
+      <div class="small fw-medium"><%= formatDateTime(ticket.created_at) %> WIB</div>
+    </div>
+
+    <div class="col-sm-6">
+      <div class="small text-secondary">Terakhir Diperbarui</div>
+      <div class="small fw-medium"><%= formatDateTime(ticket.updated_at) %> WIB</div>
+    </div>
+  </div>
+</div>
+
+<!-- Kartu Berita Acara (hanya ditampilkan apabila tiket sudah berstatus Selesai) -->
+<% if (ticket.status === 'Selesai') { %>
+  <div class="card-sigma p-4">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3 pb-2 border-bottom">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-file-earmark-check-fill text-success fs-5"></i>
+        <h2 class="h6 fw-bold text-uppercase mb-0">Berita Acara Pemeliharaan</h2>
+      </div>
+      <% if (ticket.status_ba) { %>
+        <span class="badge-sigma <%= statusBadge(ticket.status_ba) %>"><%= ticket.status_ba %></span>
+      <% } %>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-sm-4">
+        <div class="small text-secondary">Nomor Berita Acara</div>
+        <div class="kode-aset fw-bold fs-6"><%= ticket.no_berita_acara || '-' %></div>
+      </div>
+
+      <div class="col-sm-4">
+        <div class="small text-secondary">Status Dokumen BA</div>
+        <div>
+          <% if (ticket.status_ba) { %>
+            <span class="badge-sigma <%= statusBadge(ticket.status_ba) %>"><%= ticket.status_ba %></span>
+          <% } else { %>
+            -
+          <% } %>
+        </div>
+      </div>
+
+      <div class="col-sm-4">
+        <div class="small text-secondary">Hasil Kelayakan Aset</div>
+        <div>
+          <% if (ticket.hasil_kelayakan) { %>
+            <span class="badge-sigma <%= statusBadge(ticket.hasil_kelayakan) %>"><%= ticket.hasil_kelayakan %></span>
+          <% } else { %>
+            -
+          <% } %>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <div class="small text-secondary">Catatan Tindakan Pemeliharaan</div>
+        <div class="p-3 rounded bg-light border small mt-1">
+          <%= ticket.catatan_tindakan || '-' %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

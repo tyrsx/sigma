@@ -1,0 +1,306 @@
+<%- include('../partials/header', { title: typeof title !== 'undefined' ? title : 'Pemeliharaan Aset' }) %>
+
+<%
+  const isAdmin = currentUser && currentUser.role === 'admin';
+  const rows =
+    typeof maintenances !== 'undefined' && Array.isArray(maintenances)
+      ? maintenances
+      : (typeof items !== 'undefined' && Array.isArray(items) ? items : []);
+  const hasActiveFilter = Boolean(filters && (filters.q || filters.status || filters.jenis));
+
+  // Konfigurasi 3 kartu ringkasan jumlah tiket per status
+  const statusCards = [
+    {
+      label: 'Menunggu',
+      count: (counts && counts.Menunggu) || 0,
+      icon: 'bi-hourglass-split',
+      iconClass: 'stat-icon-warning',
+      desc: 'Menunggu tindak lanjut Admin',
+    },
+    {
+      label: 'Diproses',
+      count: (counts && counts.Diproses) || 0,
+      icon: 'bi-gear-wide-connected',
+      iconClass: 'stat-icon-info',
+      desc: 'Sedang dalam penanganan teknis',
+    },
+    {
+      label: 'Selesai',
+      count: (counts && counts.Selesai) || 0,
+      icon: 'bi-check2-circle',
+      iconClass: 'stat-icon-success',
+      desc: 'Penanganan tuntas & BA terbit',
+    },
+  ];
+%>
+
+<!-- Header halaman dan tombol Lapor Kendala (tersedia untuk semua pengguna login) -->
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Pemeliharaan Aset</h1>
+    <p class="text-secondary mb-0">
+      Pelaporan kendala, penanganan berbasis SOP, dan penerbitan Berita Acara perangkat
+    </p>
+  </div>
+
+  <div class="flex-shrink-0">
+    <a href="/maintenances/new" class="btn btn-primary d-inline-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-triangle"></i>
+      <span>Lapor Kendala</span>
+    </a>
+  </div>
+</div>
+
+<!-- Baris 3 kartu ringkasan jumlah tiket per status -->
+<div class="row g-3 mb-4">
+  <% statusCards.forEach((card) => { %>
+    <div class="col-12 col-md-4">
+      <div class="card-sigma stat-card p-3 h-100">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <div class="stat-icon-wrap <%= card.iconClass %>">
+            <i class="bi <%= card.icon %> fs-5"></i>
+          </div>
+          <span class="badge-sigma <%= statusBadge(card.label) %>"><%= card.label %></span>
+        </div>
+        <div class="stat-value"><%= card.count %></div>
+        <div class="small text-secondary"><%= card.desc %></div>
+      </div>
+    </div>
+  <% }) %>
+</div>
+
+<!-- Kartu pencarian dan filter tiket pemeliharaan (metode GET) -->
+<div class="card-sigma p-3 p-md-4 mb-4">
+  <form action="/maintenances" method="GET" class="row g-3 align-items-end">
+    <div class="col-12 col-md-5">
+      <label for="filterQ" class="form-label small fw-semibold mb-1">
+        Cari Aset / Deskripsi Kendala
+      </label>
+      <div class="input-group">
+        <span class="input-group-text bg-white">
+          <i class="bi bi-search text-secondary"></i>
+        </span>
+        <input
+          type="text"
+          class="form-control"
+          id="filterQ"
+          name="q"
+          placeholder="Contoh: NET-AP-01, Switch, atau kata kunci kendala"
+          value="<%= filters && filters.q ? filters.q : '' %>"
+        >
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-2">
+      <label for="filterStatus" class="form-label small fw-semibold mb-1">Status Tiket</label>
+      <select class="form-select" id="filterStatus" name="status">
+        <option value="">Semua Status</option>
+        <option value="Menunggu" <%= filters && filters.status === 'Menunggu' ? 'selected' : '' %>>Menunggu</option>
+        <option value="Diproses" <%= filters && filters.status === 'Diproses' ? 'selected' : '' %>>Diproses</option>
+        <option value="Selesai" <%= filters && filters.status === 'Selesai' ? 'selected' : '' %>>Selesai</option>
+      </select>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-2">
+      <label for="filterJenis" class="form-label small fw-semibold mb-1">Jenis Tiket</label>
+      <select class="form-select" id="filterJenis" name="jenis">
+        <option value="">Semua Jenis</option>
+        <option value="Temuan" <%= filters && filters.jenis === 'Temuan' ? 'selected' : '' %>>Temuan</option>
+        <option value="Rutin" <%= filters && filters.jenis === 'Rutin' ? 'selected' : '' %>>Rutin</option>
+      </select>
+    </div>
+
+    <div class="col-12 col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary flex-grow-1 d-inline-flex align-items-center justify-content-center gap-1">
+        <i class="bi bi-funnel"></i>
+        <span>Cari</span>
+      </button>
+      <a href="/maintenances" class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center" title="Atur Ulang Filter">
+        Reset
+      </a>
+    </div>
+  </form>
+</div>
+
+<!-- Tabel utama daftar tiket pemeliharaan -->
+<div class="card-sigma overflow-hidden">
+  <div class="d-flex justify-content-between align-items-center px-3 px-md-4 py-3 border-bottom bg-white">
+    <span class="fw-semibold">Daftar Tiket Pemeliharaan</span>
+    <span class="badge-sigma badge-sigma-secondary">
+      <%= rows.length %> tiket
+    </span>
+  </div>
+
+  <% if (rows.length === 0) { %>
+    <!-- Pesan kosong ramah ketika belum ada laporan pemeliharaan atau filter nihil -->
+    <div class="text-center p-5">
+      <div class="mb-3 text-secondary" style="font-size: 2.75rem; line-height: 1;">
+        <i class="bi bi-clipboard2-check"></i>
+      </div>
+      <h2 class="h5 fw-bold mb-1">Belum Ada Tiket Pemeliharaan</h2>
+      <p class="text-secondary mb-3">
+        <% if (hasActiveFilter) { %>
+          Tidak ditemukan tiket pemeliharaan yang sesuai dengan pencarian atau filter Anda.
+        <% } else { %>
+          Belum ada laporan kendala maupun jadwal pemeliharaan yang tercatat saat ini.
+        <% } %>
+      </p>
+      <% if (hasActiveFilter) { %>
+        <a href="/maintenances" class="btn btn-outline-primary btn-sm">
+          Tampilkan Semua Tiket
+        </a>
+      <% } else { %>
+        <a href="/maintenances/new" class="btn btn-primary btn-sm">
+          <i class="bi bi-exclamation-triangle me-1"></i> Buat Laporan Kendala
+        </a>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table table-sigma table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Aset</th>
+            <th scope="col">Jenis</th>
+            <th scope="col">Deskripsi</th>
+            <% if (isAdmin) { %>
+              <th scope="col">Pelapor</th>
+            <% } %>
+            <th scope="col">Status</th>
+            <th scope="col">BA</th>
+            <th scope="col">Dibuat</th>
+            <th scope="col" class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach((row) => { %>
+            <%
+              const isReporter = currentUser && row.pelapor_id === currentUser.id;
+              const canEditOrCancel = row.status === 'Menunggu' && (isReporter || isAdmin);
+            %>
+            <tr>
+              <td>
+                <div class="kode-aset fw-semibold"><%= row.kode_aset %></div>
+                <div class="small text-secondary"><%= row.nama_aset %></div>
+              </td>
+              <td class="text-nowrap">
+                <span class="badge-sigma <%= row.jenis === 'Rutin' ? 'badge-sigma-info' : 'badge-sigma-warning' %>">
+                  <%= row.jenis %>
+                </span>
+              </td>
+              <td>
+                <div class="text-truncate small" style="max-width: 240px;" title="<%= row.deskripsi_kendala %>">
+                  <%= row.deskripsi_kendala %>
+                </div>
+              </td>
+              <% if (isAdmin) { %>
+                <td class="fw-medium small"><%= row.pelapor_name || '-' %></td>
+              <% } %>
+              <td class="text-nowrap">
+                <span class="badge-sigma <%= statusBadge(row.status) %>"><%= row.status %></span>
+              </td>
+              <td class="text-nowrap">
+                <% if (row.no_berita_acara) { %>
+                  <div class="kode-aset small fw-semibold"><%= row.no_berita_acara %></div>
+                  <% if (row.status_ba) { %>
+                    <span class="badge-sigma <%= statusBadge(row.status_ba) %> mt-1"><%= row.status_ba %></span>
+                  <% } %>
+                <% } else { %>
+                  <span class="text-secondary small">-</span>
+                <% } %>
+              </td>
+              <td class="text-nowrap small"><%= formatDateTime(row.created_at) %></td>
+              <td class="text-end text-nowrap">
+                <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                  <a
+                    href="/maintenances/<%= row.id %>"
+                    class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
+                    title="Lihat Detail Tiket"
+                  >
+                    <i class="bi bi-eye"></i>
+                    <span>Detail</span>
+                  </a>
+
+                  <% if (row.status === 'Menunggu') { %>
+                    <% if (isAdmin) { %>
+                      <a
+                        href="/maintenances/<%= row.id %>/process"
+                        class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
+                        title="Proses Tiket dengan SOP"
+                      >
+                        <i class="bi bi-play-circle"></i>
+                        <span>Proses</span>
+                      </a>
+                    <% } %>
+
+                    <% if (canEditOrCancel) { %>
+                      <a
+                        href="/maintenances/<%= row.id %>/edit"
+                        class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
+                        title="Ubah Laporan"
+                      >
+                        <i class="bi bi-pencil"></i>
+                        <span>Ubah</span>
+                      </a>
+
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                        title="Batalkan Tiket"
+                        data-confirm-action="/maintenances/<%= row.id %>/delete"
+                        data-confirm-title="Batalkan Tiket Pemeliharaan?"
+                        data-confirm-message="Apakah Anda yakin ingin membatalkan tiket pemeliharaan untuk aset <%= row.kode_aset %>?"
+                        data-confirm-label="Ya, Batalkan"
+                      >
+                        <i class="bi bi-x-circle"></i>
+                        <span>Batalkan</span>
+                      </button>
+                    <% } %>
+                  <% } else if (row.status === 'Diproses' && isAdmin) { %>
+                    <a
+                      href="/maintenances/<%= row.id %>/complete"
+                      class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
+                      title="Selesaikan Tiket & Terbitkan BA"
+                    >
+                      <i class="bi bi-check2-square"></i>
+                      <span>Selesaikan</span>
+                    </a>
+                  <% } else if (row.status === 'Selesai' && isAdmin) { %>
+                    <% if (row.status_ba === 'Terbit') { %>
+                      <form action="/maintenances/<%= row.id %>/verify-ba" method="POST" class="d-inline m-0">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button
+                          type="submit"
+                          class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1"
+                          title="Verifikasi Berita Acara"
+                        >
+                          <i class="bi bi-patch-check"></i>
+                          <span>Verifikasi BA</span>
+                        </button>
+                      </form>
+                    <% } %>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                      title="Hapus Riwayat Tiket"
+                      data-confirm-action="/maintenances/<%= row.id %>/delete"
+                      data-confirm-title="Hapus Tiket Pemeliharaan?"
+                      data-confirm-message="Apakah Anda yakin ingin menghapus tiket pemeliharaan <%= row.kode_aset %>? Status aset saat ini tidak akan berubah."
+                      data-confirm-label="Ya, Hapus"
+                    >
+                      <i class="bi bi-trash"></i>
+                      <span>Hapus</span>
+                    </button>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/footer') %>

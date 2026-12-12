@@ -532,3 +532,26 @@ main.content {
     margin-top: 0.2rem;
   }
 }
+
+/* Stepper 3 langkah pada halaman detail pemeliharaan */
+.step-item {
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.step-current {
+  background-color: var(--sigma-ice);
+  border-color: var(--sigma-primary) !important;
+}
+
+.step-done {
+  background-color: #F0FDF4;
+  border-color: #BBF7D0 !important;
+}
+
+.step-todo {
+  background-color: #F8FAFC;
+}
+
+.step-badge-current {
+  background-color: var(--sigma-primary);
+}

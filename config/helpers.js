@@ -7,29 +7,37 @@ const {
   STATUS_ASET,
   STATUS_LOGBOOK,
   STATUS_TIKET,
+  STATUS_BA,
+  HASIL_KELAYAKAN,
 } = require('./constants');
 
 /**
- * Mengembalikan nama kelas CSS lencana (badge) berdasarkan status aset, logbook, atau tiket.
+ * Mengembalikan nama kelas CSS lencana (badge) berdasarkan status aset, logbook,
+ * tiket pemeliharaan, status Berita Acara, maupun hasil kelayakan.
  */
 function statusBadge(status) {
   switch (status) {
     case STATUS_ASET.TERSEDIA:
     case STATUS_TIKET.SELESAI: // Mencakup STATUS_LOGBOOK.SELESAI ('Selesai')
+    case STATUS_BA.TERVERIFIKASI:
+    case HASIL_KELAYAKAN.LAYAK:
       return 'badge-sigma-success';
 
     case STATUS_ASET.DIGUNAKAN:
     case STATUS_TIKET.DIPROSES:
     case STATUS_LOGBOOK.AKTIF:
+    case STATUS_BA.TERBIT:
       return 'badge-sigma-info';
 
     case STATUS_ASET.PEMELIHARAAN:
       return 'badge-sigma-warning';
 
     case STATUS_TIKET.MENUNGGU:
+    case STATUS_BA.DRAFT:
       return 'badge-sigma-secondary';
 
     case STATUS_ASET.RUSAK:
+    case HASIL_KELAYAKAN.TIDAK_LAYAK:
       return 'badge-sigma-danger';
 
     default:

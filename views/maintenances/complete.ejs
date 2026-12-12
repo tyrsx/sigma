@@ -1,0 +1,284 @@
+<%- include('../partials/header', { title: typeof title !== 'undefined' ? title : 'Selesaikan Tiket Pemeliharaan' }) %>
+
+<%
+  const ticket =
+    typeof maintenance !== 'undefined' && maintenance
+      ? maintenance
+      : (typeof item !== 'undefined' && item ? item : {});
+
+  const values =
+    typeof formData !== 'undefined' && formData
+      ? formData
+      : (typeof old !== 'undefined' && old
+          ? old
+          : {
+              sop_ref: ticket.sop_ref || '',
+              catatan_tindakan: '',
+              hasil_kelayakan: 'Layak',
+              kondisi_akhir: 'Baik',
+              status_ba: 'Terbit',
+            });
+
+  const selectedHasil = values.hasil_kelayakan || 'Layak';
+  const isLayak = selectedHasil === 'Layak';
+  const selectedKondisi = values.kondisi_akhir || 'Baik';
+  const selectedStatusBa = values.status_ba || 'Terbit';
+  const selectedSop = typeof values.sop_ref === 'string' && values.sop_ref ? values.sop_ref : (ticket.sop_ref || '');
+%>
+
+<!-- Header halaman Selesaikan Tiket (khusus Admin) -->
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Selesaikan Tiket Pemeliharaan #<%= ticket.id %></h1>
+    <p class="text-secondary mb-0">
+      Catat hasil tindakan teknis, tetapkan kelayakan perangkat, dan terbitkan Berita Acara.
+    </p>
+  </div>
+
+  <div class="flex-shrink-0">
+    <a href="/maintenances/<%= ticket.id %>" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
+      <i class="bi bi-arrow-left"></i>
+      <span>Kembali ke Detail</span>
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-8">
+    <!-- Ringkasan tiket & SOP yang sedang berjalan -->
+    <div class="card-sigma p-4 mb-4">
+      <h2 class="h6 fw-bold text-uppercase text-secondary mb-3">Ringkasan Tiket &amp; SOP</h2>
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <div class="small text-secondary">Perangkat / Aset</div>
+          <div>
+            <span class="kode-aset fw-semibold"><%= ticket.kode_aset %></span>
+            <span class="fw-semibold"> &mdash; <%= ticket.nama_aset %></span>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="small text-secondary">SOP Acuan Saat Ini</div>
+          <div class="small fw-semibold">
+            <span class="kode-aset"><%= ticket.sop_ref || '-' %></span>
+            <% if (ticket.sop_nama) { %>
+              &mdash; <%= ticket.sop_nama %>
+            <% } %>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="small text-secondary">Deskripsi Kendala Awal</div>
+          <div class="p-2 px-3 rounded bg-light border small mt-1">
+            <%= ticket.deskripsi_kendala %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formulir penyelesaian tiket & Berita Acara -->
+    <div class="card-sigma p-4">
+      <div class="alert alert-info d-flex align-items-center gap-2 small mb-4" role="status">
+        <i class="bi bi-file-earmark-text-fill flex-shrink-0"></i>
+        <div>
+          Nomor Berita Acara akan dibuat otomatis oleh sistem dengan format
+          <span class="kode-aset fw-semibold">BA/RT/nnn/bulan-romawi/tahun</span>.
+        </div>
+      </div>
+
+      <% if (typeof errors !== 'undefined' && errors && errors.length > 0) { %>
+        <div class="alert alert-danger mb-4" role="alert">
+          <div class="fw-semibold d-flex align-items-center gap-2 mb-1">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>Mohon perbaiki kesalahan berikut:</span>
+          </div>
+          <ul class="mb-0 ps-3 small">
+            <% errors.forEach((errMsg) => { %>
+              <li><%= errMsg %></li>
+            <% }) %>
+          </ul>
+        </div>
+      <% } %>
+
+      <form action="/maintenances/<%= ticket.id %>/complete" method="POST" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <!-- Catatan Tindakan Pemeliharaan -->
+        <div class="mb-3">
+          <label for="catatan_tindakan" class="form-label fw-semibold">
+            Catatan Tindakan <span class="text-danger">*</span>
+          </label>
+          <textarea
+            class="form-control"
+            id="catatan_tindakan"
+            name="catatan_tindakan"
+            rows="4"
+            minlength="5"
+            maxlength="1000"
+            placeholder="Uraikan langkah perbaikan, penggantian komponen, atau hasil pengujian kelayakan perangkat (minimal 5 karakter)..."
+            required
+          ><%= values.catatan_tindakan || '' %></textarea>
+          <div class="form-text">
+            Wajib diisi (5 sampai 1000 karakter) dan akan dicantumkan di dalam Berita Acara.
+          </div>
+        </div>
+
+        <!-- Radio Hasil Kelayakan -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold d-block">
+            Hasil Kelayakan Perangkat <span class="text-danger">*</span>
+          </label>
+          <div class="form-text mb-2">
+            Layak: aset kembali Tersedia; Tidak Layak: aset menjadi Rusak (Rusak Berat)
+          </div>
+
+          <div class="d-flex flex-column flex-sm-row gap-3">
+            <div class="form-check border rounded p-3 flex-grow-1">
+              <input
+                class="form-check-input"
+                type="radio"
+                name="hasil_kelayakan"
+                id="hasilLayak"
+                value="Layak"
+                <%= isLayak ? 'checked' : '' %>
+              >
+              <label class="form-check-label fw-semibold d-block" for="hasilLayak">
+                Layak
+                <span class="d-block fw-normal small text-secondary">
+                  Perangkat dapat beroperasi kembali dan status menjadi Tersedia.
+                </span>
+              </label>
+            </div>
+
+            <div class="form-check border rounded p-3 flex-grow-1">
+              <input
+                class="form-check-input"
+                type="radio"
+                name="hasil_kelayakan"
+                id="hasilTidakLayak"
+                value="Tidak Layak"
+                <%= !isLayak ? 'checked' : '' %>
+              >
+              <label class="form-check-label fw-semibold d-block" for="hasilTidakLayak">
+                Tidak Layak
+                <span class="d-block fw-normal small text-secondary">
+                  Perangkat tidak dapat dipakai dan status menjadi Rusak (Rusak Berat).
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Select Kondisi Akhir (HANYA tampil dan wajib apabila Layak dipilih) -->
+        <div id="kondisiAkhirWrapper" class="mb-3 <%= isLayak ? '' : 'd-none' %>">
+          <label for="kondisi_akhir" class="form-label fw-semibold">
+            Kondisi Akhir Aset <span class="text-danger">*</span>
+          </label>
+          <select
+            class="form-select"
+            id="kondisi_akhir"
+            name="kondisi_akhir"
+            <%= isLayak ? 'required' : 'disabled' %>
+          >
+            <option value="Baik" <%= selectedKondisi === 'Baik' ? 'selected' : '' %>>Baik</option>
+            <option value="Rusak Ringan" <%= selectedKondisi === 'Rusak Ringan' ? 'selected' : '' %>>Rusak Ringan</option>
+          </select>
+          <div class="form-text">
+            Menentukan kondisi fisik terbaru perangkat setelah kembali berstatus Tersedia.
+          </div>
+        </div>
+
+        <!-- Status Berita Acara dan Penyesuaian SOP Opsional -->
+        <div class="row g-3 mb-4">
+          <div class="col-12 col-md-5">
+            <label for="status_ba" class="form-label fw-semibold">
+              Status Berita Acara <span class="text-danger">*</span>
+            </label>
+            <select class="form-select" id="status_ba" name="status_ba" required>
+              <option value="Terbit" <%= selectedStatusBa === 'Terbit' ? 'selected' : '' %>>
+                Terbit (Menunggu Verifikasi)
+              </option>
+              <option value="Terverifikasi" <%= selectedStatusBa === 'Terverifikasi' ? 'selected' : '' %>>
+                Terverifikasi (Langsung Disahkan)
+              </option>
+            </select>
+          </div>
+
+          <div class="col-12 col-md-7">
+            <label for="sop_ref" class="form-label fw-semibold">
+              Referensi SOP <span class="text-secondary fw-normal">(Opsional, ubah jika perlu)</span>
+            </label>
+            <select class="form-select" id="sop_ref" name="sop_ref">
+              <% (sopOptions || []).forEach((sop) => { %>
+                <option value="<%= sop.kode %>" <%= selectedSop === sop.kode ? 'selected' : '' %>>
+                  <%= sop.kode %> &mdash; <%= sop.nama %>
+                </option>
+              <% }) %>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tombol Selesaikan Tiket dan Batal -->
+        <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+          <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2 px-4">
+            <i class="bi bi-check2-circle"></i>
+            <span>Selesaikan Tiket</span>
+          </button>
+          <a href="/maintenances/<%= ticket.id %>" class="btn btn-light border px-4">
+            Batal
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Kolom kanan: Panel panduan Berita Acara -->
+  <div class="col-12 col-lg-4">
+    <div class="card-sigma p-4">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <span class="placeholder-icon-box" style="width: 36px; height: 36px;">
+          <i class="bi bi-file-earmark-check fs-5"></i>
+        </span>
+        <h2 class="h6 fw-bold mb-0">Panduan Penyelesaian</h2>
+      </div>
+      <p class="small text-secondary mb-2">
+        Pilih <strong>Terbit</strong> apabila Berita Acara perlu ditinjau ulang terlebih dahulu sebelum disahkan, atau pilih <strong>Terverifikasi</strong> apabila hasil pemeliharaan sudah final.
+      </p>
+      <p class="small text-secondary mb-0">
+        Jika perangkat dinyatakan <strong>Tidak Layak</strong>, sistem secara otomatis mengunci kondisi aset menjadi <strong>Rusak Berat</strong> dengan status <strong>Rusak</strong>.
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Menampilkan dan mewajibkan pilihan Kondisi Akhir hanya ketika Hasil Kelayakan = Layak
+  document.addEventListener('DOMContentLoaded', () => {
+    const radioLayak = document.getElementById('hasilLayak');
+    const radioTidakLayak = document.getElementById('hasilTidakLayak');
+    const kondisiWrapper = document.getElementById('kondisiAkhirWrapper');
+    const kondisiSelect = document.getElementById('kondisi_akhir');
+
+    function syncKondisiAkhirVisibility() {
+      const isLayakSelected = radioLayak && radioLayak.checked;
+
+      if (kondisiWrapper) {
+        kondisiWrapper.classList.toggle('d-none', !isLayakSelected);
+      }
+
+      if (kondisiSelect) {
+        if (isLayakSelected) {
+          kondisiSelect.removeAttribute('disabled');
+          kondisiSelect.setAttribute('required', 'required');
+        } else {
+          kondisiSelect.setAttribute('disabled', 'disabled');
+          kondisiSelect.removeAttribute('required');
+        }
+      }
+    }
+
+    if (radioLayak) radioLayak.addEventListener('change', syncKondisiAkhirVisibility);
+    if (radioTidakLayak) radioTidakLayak.addEventListener('change', syncKondisiAkhirVisibility);
+    syncKondisiAkhirVisibility();
+  });
+</script>
+
+<%- include('../partials/footer') %>

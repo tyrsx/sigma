@@ -1,0 +1,225 @@
+<%- include('../partials/header', { title: typeof title !== 'undefined' ? title : (mode === 'edit' ? 'Ubah Tiket Pemeliharaan' : 'Lapor Kendala Aset') }) %>
+
+<%
+  const isEdit = mode === 'edit';
+  const isAdmin = currentUser && currentUser.role === 'admin';
+  const ticket =
+    typeof maintenance !== 'undefined' && maintenance
+      ? maintenance
+      : (typeof item !== 'undefined' && item ? item : {});
+
+  const formAction = isEdit ? `/maintenances/${ticket.id}/update` : '/maintenances';
+
+  const effectiveSelectedId =
+    typeof selectedAssetId !== 'undefined'
+      ? selectedAssetId
+      : (ticket && ticket.asset_id ? ticket.asset_id : null);
+  const preselectedAsset = effectiveSelectedId ? String(effectiveSelectedId) : '';
+  const selectedJenis = ticket && ticket.jenis ? ticket.jenis : 'Temuan';
+%>
+
+<!-- Header halaman formulir pemeliharaan -->
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">
+      <%= isEdit ? `Ubah Laporan Tiket #${ticket.id}` : 'Buat Laporan Pemeliharaan Aset' %>
+    </h1>
+    <p class="text-secondary mb-0">
+      <%= isEdit ? 'Perbarui deskripsi kendala atau tautan bukti sebelum tiket diproses Admin.' : 'Laporkan temuan gangguan perangkat atau jadwalkan pemeliharaan rutin laboratorium.' %>
+    </p>
+  </div>
+
+  <div class="flex-shrink-0">
+    <a href="/maintenances" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
+      <i class="bi bi-arrow-left"></i>
+      <span>Kembali ke Pemeliharaan</span>
+    </a>
+  </div>
+</div>
+
+<!-- Layout 2 kolom: kiri col-lg-8 (form), kanan col-lg-4 (panel bantuan) -->
+<div class="row g-4">
+  <div class="col-12 col-lg-8">
+    <div class="card-sigma p-4">
+      <!-- Alert peringatan jika query ?asset_id tidak valid, Rusak, atau sudah punya tiket terbuka -->
+      <% if (typeof warning !== 'undefined' && warning) { %>
+        <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="alert">
+          <i class="bi bi-exclamation-triangle flex-shrink-0"></i>
+          <div><%= warning %></div>
+        </div>
+      <% } %>
+
+      <!-- Daftar pesan kesalahan validasi dari server -->
+      <% if (typeof errors !== 'undefined' && errors && errors.length > 0) { %>
+        <div class="alert alert-danger mb-4" role="alert">
+          <div class="fw-semibold d-flex align-items-center gap-2 mb-1">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>Mohon perbaiki kesalahan berikut:</span>
+          </div>
+          <ul class="mb-0 ps-3 small">
+            <% errors.forEach((errMsg) => { %>
+              <li><%= errMsg %></li>
+            <% }) %>
+          </ul>
+        </div>
+      <% } %>
+
+      <form action="<%= formAction %>" method="POST" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <% if (isEdit) { %>
+          <!-- Mode Edit: Aset ditampilkan read-only -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Perangkat / Aset</label>
+            <input
+              type="text"
+              class="form-control bg-light"
+              value="<%= ticket.kode_aset %> — <%= ticket.nama_aset %>"
+              readonly
+            >
+            <div class="form-text">
+              Perangkat target tidak dapat diganti setelah tiket laporan dibuat.
+            </div>
+          </div>
+        <% } else { %>
+          <!-- Mode Create: Pilihan Aset yang layak dilaporkan -->
+          <div class="mb-3">
+            <label for="asset_id" class="form-label fw-semibold">
+              Pilih Aset <span class="text-danger">*</span>
+            </label>
+            <select class="form-select" id="asset_id" name="asset_id" required>
+              <option value="" <%= !preselectedAsset ? 'selected' : '' %>>-- Pilih aset --</option>
+              <% (eligibleAssets || []).forEach((ast) => { %>
+                <option value="<%= ast.id %>" <%= preselectedAsset === String(ast.id) ? 'selected' : '' %>>
+                  <%= ast.kode_aset %> &mdash; <%= ast.nama_aset %> (<%= ast.status %>)
+                </option>
+              <% }) %>
+            </select>
+            <% if (!eligibleAssets || eligibleAssets.length === 0) { %>
+              <div class="form-text text-danger">
+                Saat ini tidak ada aset yang dapat dilaporkan (seluruh aset sedang memiliki tiket aktif atau berstatus Rusak).
+              </div>
+            <% } %>
+          </div>
+
+          <!-- Khusus Admin: Pilihan Jenis Tiket (Temuan / Rutin) -->
+          <% if (isAdmin) { %>
+            <div class="mb-3">
+              <label for="jenis" class="form-label fw-semibold">
+                Jenis Pemeliharaan <span class="text-danger">*</span>
+              </label>
+              <select class="form-select" id="jenis" name="jenis" required>
+                <option value="Temuan" <%= selectedJenis === 'Temuan' ? 'selected' : '' %>>
+                  Temuan (Laporan Gangguan / Kerusakan)
+                </option>
+                <option value="Rutin" <%= selectedJenis === 'Rutin' ? 'selected' : '' %>>
+                  Rutin (Pemeriksaan &amp; Perawatan Berkala)
+                </option>
+              </select>
+            </div>
+          <% } else { %>
+            <div class="mb-3">
+              <div class="small text-secondary">
+                <i class="bi bi-tag me-1"></i>
+                Jenis laporan: <strong>Temuan</strong> (otomatis untuk laporan pengguna).
+              </div>
+            </div>
+          <% } %>
+        <% } %>
+
+        <!-- Deskripsi Kendala / Kebutuhan Pemeliharaan -->
+        <div class="mb-3">
+          <label for="deskripsi_kendala" class="form-label fw-semibold">
+            Deskripsi Kendala <span class="text-danger">*</span>
+          </label>
+          <textarea
+            class="form-control"
+            id="deskripsi_kendala"
+            name="deskripsi_kendala"
+            rows="4"
+            minlength="5"
+            maxlength="1000"
+            placeholder="Jelaskan gejala kendala, bagian perangkat yang bermasalah, atau ruang lingkup pemeriksaan rutin (minimal 5 karakter)..."
+            required
+          ><%= ticket && ticket.deskripsi_kendala ? ticket.deskripsi_kendala : '' %></textarea>
+          <div class="form-text">
+            Wajib diisi antara 5 hingga 1000 karakter.
+          </div>
+        </div>
+
+        <!-- Bukti Pendukung (teks atau URL, opsional) -->
+        <div class="mb-4">
+          <label for="bukti_url" class="form-label fw-semibold">
+            Bukti (teks atau URL, opsional)
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            id="bukti_url"
+            name="bukti_url"
+            maxlength="500"
+            placeholder="Contoh: https://drive.google.com/... atau kode log error pada layar"
+            value="<%= ticket && ticket.bukti_url ? ticket.bukti_url : '' %>"
+          >
+          <div class="form-text">
+            Dapat diisi tautan foto/dokumen pendukung atau keterangan singkat bukti temuan (maksimal 500 karakter).
+          </div>
+        </div>
+
+        <!-- Tombol Simpan dan Batal -->
+        <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+          <button
+            type="submit"
+            class="btn btn-primary d-inline-flex align-items-center gap-2 px-4"
+            <%= !isEdit && (!eligibleAssets || eligibleAssets.length === 0) ? 'disabled' : '' %>
+          >
+            <i class="bi bi-check-lg"></i>
+            <span>Simpan</span>
+          </button>
+          <a href="/maintenances" class="btn btn-light border px-4">
+            Batal
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Kolom kanan: Panel bantuan alur tiket pemeliharaan -->
+  <div class="col-12 col-lg-4">
+    <div class="card-sigma p-4">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <span class="placeholder-icon-box" style="width: 36px; height: 36px;">
+          <i class="bi bi-info-circle fs-5"></i>
+        </span>
+        <h2 class="h6 fw-bold mb-0">Alur Tiket Pemeliharaan</h2>
+      </div>
+
+      <div class="mb-3">
+        <h3 class="small fw-bold text-uppercase text-secondary mb-1">1. Menunggu</h3>
+        <p class="small text-secondary mb-0">
+          Laporan dicatat dalam antrean <span class="badge-sigma badge-sigma-secondary">Menunggu</span>. Selama belum diproses Admin, pelapor masih dapat mengubah atau membatalkan laporan.
+        </p>
+      </div>
+
+      <hr class="my-3">
+
+      <div class="mb-3">
+        <h3 class="small fw-bold text-uppercase text-secondary mb-1">2. Diproses</h3>
+        <p class="small text-secondary mb-0">
+          Admin menetapkan kode SOP dan memulai penanganan (<span class="badge-sigma badge-sigma-info">Diproses</span>). Status aset otomatis berubah menjadi <span class="badge-sigma badge-sigma-warning">Pemeliharaan</span>.
+        </p>
+      </div>
+
+      <hr class="my-3">
+
+      <div>
+        <h3 class="small fw-bold text-uppercase text-secondary mb-1">3. Selesai &amp; Berita Acara</h3>
+        <p class="small text-secondary mb-0">
+          Setelah selesai, sistem menerbitkan nomor Berita Acara otomatis dan mengubah status aset menjadi <span class="badge-sigma badge-sigma-success">Tersedia</span> (jika Layak) atau <span class="badge-sigma badge-sigma-danger">Rusak</span> (jika Tidak Layak).
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
