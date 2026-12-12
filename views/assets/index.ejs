@@ -1,44 +1,21 @@
-<%- include('../partials/header', { title: typeof title !== 'undefined' ? title : 'Inventaris Aset' }) %>
+<%- include('../partials/header', { title: typeof title !== 'undefined' ? title : 'Manajemen Aset' }) %>
 
 <%
   const isAdmin = currentUser && currentUser.role === 'admin';
-  const hasActiveFilter = Boolean(filters.q || filters.kategori || filters.status || filters.kondisi);
-
-  // Konfigurasi 4 kartu ringkas jumlah aset per status
-  const statusCards = [
-    {
-      label: STATUS_ASET.TERSEDIA,
-      count: counts[STATUS_ASET.TERSEDIA] || 0,
-      icon: 'bi-check-circle',
-      iconClass: 'stat-icon-success',
-    },
-    {
-      label: STATUS_ASET.DIGUNAKAN,
-      count: counts[STATUS_ASET.DIGUNAKAN] || 0,
-      icon: 'bi-laptop',
-      iconClass: 'stat-icon-info',
-    },
-    {
-      label: STATUS_ASET.PEMELIHARAAN,
-      count: counts[STATUS_ASET.PEMELIHARAAN] || 0,
-      icon: 'bi-tools',
-      iconClass: 'stat-icon-warning',
-    },
-    {
-      label: STATUS_ASET.RUSAK,
-      count: counts[STATUS_ASET.RUSAK] || 0,
-      icon: 'bi-exclamation-triangle',
-      iconClass: 'stat-icon-danger',
-    },
-  ];
+  const rows = typeof assets !== 'undefined' && Array.isArray(assets) ? assets : [];
+  const categoryOptions =
+    typeof categories !== 'undefined' && Array.isArray(categories) && categories.length > 0
+      ? categories
+      : ['Hardware', 'Jaringan', 'Periferal', 'Server', 'Lisensi'];
+  const hasActiveFilter = Boolean(filters && (filters.q || filters.kategori || filters.status || filters.kondisi));
 %>
 
 <!-- Header halaman dan tombol Tambah Aset (khusus Admin) -->
 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
   <div>
-    <h1 class="page-title">Inventaris Aset</h1>
+    <h1 class="page-title">Manajemen Aset</h1>
     <p class="text-secondary mb-0">
-      Daftar perangkat keras dan peralatan jaringan laboratorium infrastruktur TI
+      Daftar perangkat infrastruktur teknologi informasi beserta status ketersediaan dan kondisinya
     </p>
   </div>
 
@@ -52,29 +29,13 @@
   <% } %>
 </div>
 
-<!-- Baris 4 kartu ringkasan jumlah aset berdasarkan status -->
-<div class="row g-3 mb-4">
-  <% statusCards.forEach((card) => { %>
-    <div class="col-6 col-xl-3">
-      <div class="card-sigma stat-card p-3 h-100">
-        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-          <div class="stat-icon-wrap <%= card.iconClass %>">
-            <i class="bi <%= card.icon %> fs-5"></i>
-          </div>
-          <span class="badge-sigma <%= statusBadge(card.label) %>"><%= card.label %></span>
-        </div>
-        <div class="stat-value"><%= card.count %></div>
-        <div class="small text-secondary">Total Aset <%= card.label %></div>
-      </div>
-    </div>
-  <% }) %>
-</div>
-
-<!-- Kartu pencarian dan filter multi-kriteria (metode GET) -->
+<!-- Kartu pencarian dan filter daftar aset (metode GET) -->
 <div class="card-sigma p-3 p-md-4 mb-4">
   <form action="/assets" method="GET" class="row g-3 align-items-end">
     <div class="col-12 col-md-4">
-      <label for="filterQ" class="form-label small fw-semibold mb-1">Cari Kode / Nama Aset</label>
+      <label for="filterQ" class="form-label small fw-semibold mb-1">
+        Cari Kode / Nama Aset
+      </label>
       <div class="input-group">
         <span class="input-group-text bg-white">
           <i class="bi bi-search text-secondary"></i>
@@ -84,8 +45,8 @@
           class="form-control"
           id="filterQ"
           name="q"
-          placeholder="Contoh: HW-PC-01 atau Switch"
-          value="<%= filters.q || '' %>"
+          placeholder="Contoh: HW-LPT-01 atau Router"
+          value="<%= filters && filters.q ? filters.q : '' %>"
         >
       </div>
     </div>
@@ -94,36 +55,24 @@
       <label for="filterKategori" class="form-label small fw-semibold mb-1">Kategori</label>
       <select class="form-select" id="filterKategori" name="kategori">
         <option value="">Semua Kategori</option>
-        <option value="<%= KATEGORI_ASET.HARDWARE %>" <%= filters.kategori === KATEGORI_ASET.HARDWARE ? 'selected' : '' %>>
-          Hardware
-        </option>
-        <option value="<%= KATEGORI_ASET.NETWORKING_TOOLS %>" <%= filters.kategori === KATEGORI_ASET.NETWORKING_TOOLS ? 'selected' : '' %>>
-          Networking Tools
-        </option>
+        <% categoryOptions.forEach((kat) => { %>
+          <option value="<%= kat %>" <%= filters && filters.kategori === kat ? 'selected' : '' %>><%= kat %></option>
+        <% }) %>
       </select>
     </div>
 
-    <div class="col-12 col-sm-6 col-md-2">
-      <label for="filterStatus" class="form-label small fw-semibold mb-1">Status</label>
+    <div class="col-12 col-sm-6 col-md-3">
+      <label for="filterStatus" class="form-label small fw-semibold mb-1">Status Aset</label>
       <select class="form-select" id="filterStatus" name="status">
         <option value="">Semua Status</option>
-        <% Object.values(STATUS_ASET).forEach((st) => { %>
-          <option value="<%= st %>" <%= filters.status === st ? 'selected' : '' %>><%= st %></option>
-        <% }) %>
+        <option value="Tersedia" <%= filters && filters.status === 'Tersedia' ? 'selected' : '' %>>Tersedia</option>
+        <option value="Digunakan" <%= filters && filters.status === 'Digunakan' ? 'selected' : '' %>>Digunakan</option>
+        <option value="Pemeliharaan" <%= filters && filters.status === 'Pemeliharaan' ? 'selected' : '' %>>Pemeliharaan</option>
+        <option value="Rusak" <%= filters && filters.status === 'Rusak' ? 'selected' : '' %>>Rusak</option>
       </select>
     </div>
 
-    <div class="col-12 col-sm-6 col-md-2">
-      <label for="filterKondisi" class="form-label small fw-semibold mb-1">Kondisi</label>
-      <select class="form-select" id="filterKondisi" name="kondisi">
-        <option value="">Semua Kondisi</option>
-        <% Object.values(KONDISI_ASET).forEach((kd) => { %>
-          <option value="<%= kd %>" <%= filters.kondisi === kd ? 'selected' : '' %>><%= kd %></option>
-        <% }) %>
-      </select>
-    </div>
-
-    <div class="col-12 col-sm-6 col-md-2 d-flex gap-2">
+    <div class="col-12 col-md-3 d-flex gap-2">
       <button type="submit" class="btn btn-primary flex-grow-1 d-inline-flex align-items-center justify-content-center gap-1">
         <i class="bi bi-funnel"></i>
         <span>Cari</span>
@@ -135,27 +84,27 @@
   </form>
 </div>
 
-<!-- Tabel responsif daftar inventaris aset -->
+<!-- Tabel utama inventaris aset -->
 <div class="card-sigma overflow-hidden">
   <div class="d-flex justify-content-between align-items-center px-3 px-md-4 py-3 border-bottom bg-white">
-    <span class="fw-semibold">Daftar Aset</span>
+    <span class="fw-semibold">Daftar Inventaris Aset</span>
     <span class="badge-sigma badge-sigma-secondary">
-      Menampilkan <%= assets.length %> dari <%= counts.total || 0 %> aset
+      <%= rows.length %> aset
     </span>
   </div>
 
-  <% if (assets.length === 0) { %>
-    <!-- Tampilan ramah ketika data aset tidak ditemukan -->
+  <% if (rows.length === 0) { %>
+    <!-- Pesan kosong ramah ketika belum ada aset atau filter nihil -->
     <div class="text-center p-5">
       <div class="mb-3 text-secondary" style="font-size: 2.75rem; line-height: 1;">
-        <i class="bi bi-inbox"></i>
+        <i class="bi bi-pc-display"></i>
       </div>
-      <h2 class="h5 fw-bold mb-1">Tidak Ada Aset Ditemukan</h2>
+      <h2 class="h5 fw-bold mb-1">Belum Ada Data Aset</h2>
       <p class="text-secondary mb-3">
         <% if (hasActiveFilter) { %>
-          Tidak ada aset yang cocok dengan kata kunci atau filter yang Anda pilih.
+          Tidak ditemukan perangkat yang sesuai dengan kata kunci atau filter yang dipilih.
         <% } else { %>
-          Belum ada data aset yang tercatat di dalam sistem inventaris SIGMA.
+          Belum ada perangkat laboratorium yang terdaftar di dalam sistem.
         <% } %>
       </p>
       <% if (hasActiveFilter) { %>
@@ -173,67 +122,68 @@
       <table class="table table-sigma table-hover align-middle mb-0">
         <thead>
           <tr>
-            <th scope="col">Kode</th>
-            <th scope="col">Nama</th>
+            <th scope="col">Kode Aset</th>
+            <th scope="col">Nama Aset</th>
             <th scope="col">Kategori</th>
+            <th scope="col">Lokasi</th>
             <th scope="col">Kondisi</th>
             <th scope="col">Status</th>
-            <th scope="col" class="text-end">Aksi</th>
+            <th scope="col" class="text-end text-nowrap">Aksi</th>
           </tr>
         </thead>
         <tbody>
-          <% assets.forEach((item) => { %>
+          <% rows.forEach((row) => { %>
             <tr>
               <td class="text-nowrap">
-                <span class="kode-aset fw-semibold"><%= item.kode_aset %></span>
+                <span class="kode-aset fw-semibold"><%= row.kode_aset %></span>
               </td>
               <td>
-                <div class="fw-semibold"><%= item.nama_aset %></div>
-                <% if (item.spesifikasi) { %>
-                  <div class="small text-secondary text-truncate" style="max-width: 320px;">
-                    <%= item.spesifikasi %>
-                  </div>
+                <div class="fw-medium text-dark"><%= row.nama_aset %></div>
+                <% if (row.merk_model) { %>
+                  <div class="small text-secondary"><%= row.merk_model %></div>
                 <% } %>
               </td>
+              <td class="text-nowrap small"><%= row.kategori %></td>
+              <td class="small"><%= row.lokasi || '-' %></td>
+              <td class="text-nowrap small"><%= row.kondisi %></td>
               <td class="text-nowrap">
-                <%= item.kategori === KATEGORI_ASET.NETWORKING_TOOLS ? 'Networking Tools' : 'Hardware' %>
-              </td>
-              <td class="text-nowrap"><%= item.kondisi %></td>
-              <td class="text-nowrap">
-                <span class="badge-sigma <%= statusBadge(item.status) %>"><%= item.status %></span>
+                <span class="badge-sigma <%= statusBadge(row.status) %>"><%= row.status %></span>
               </td>
               <td class="text-end text-nowrap">
-                <div class="d-inline-flex gap-1">
+                <div class="aksi-group">
                   <a
-                    href="/assets/<%= item.id %>"
-                    class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
-                    title="Lihat Detail & QR"
+                    href="/assets/<%= row.id %>"
+                    class="btn btn-sm btn-outline-secondary btn-aksi"
+                    title="Detail Aset"
+                    aria-label="Detail Aset"
+                    data-bs-toggle="tooltip"
                   >
                     <i class="bi bi-eye"></i>
-                    <span>Detail</span>
                   </a>
 
                   <% if (isAdmin) { %>
                     <a
-                      href="/assets/<%= item.id %>/edit"
-                      class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
-                      title="Ubah Data Aset"
+                      href="/assets/<%= row.id %>/edit"
+                      class="btn btn-sm btn-outline-primary btn-aksi"
+                      title="Ubah Aset"
+                      aria-label="Ubah Aset"
+                      data-bs-toggle="tooltip"
                     >
                       <i class="bi bi-pencil"></i>
-                      <span>Edit</span>
                     </a>
 
                     <button
                       type="button"
-                      class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                      class="btn btn-sm btn-outline-danger btn-aksi"
                       title="Hapus Aset"
-                      data-confirm-action="/assets/<%= item.id %>/delete"
+                      aria-label="Hapus Aset"
+                      data-bs-toggle="tooltip"
+                      data-confirm-action="/assets/<%= row.id %>/delete"
                       data-confirm-title="Hapus Aset?"
-                      data-confirm-message="Apakah Anda yakin ingin menghapus aset <%= item.kode_aset %> (<%= item.nama_aset %>)? Tindakan ini tidak dapat dibatalkan."
+                      data-confirm-message="Apakah Anda yakin ingin menghapus aset <%= row.kode_aset %> (<%= row.nama_aset %>)?"
                       data-confirm-label="Ya, Hapus"
                     >
                       <i class="bi bi-trash"></i>
-                      <span>Hapus</span>
                     </button>
                   <% } %>
                 </div>

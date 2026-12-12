@@ -112,6 +112,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // Inisialisasi tooltip Bootstrap untuk tombol aksi ikon dan sembunyikan saat diklik
+  if (typeof window.bootstrap !== 'undefined' && window.bootstrap.Tooltip) {
+    const tooltipTriggers = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+    tooltipTriggers.forEach((el) => {
+      const tooltipInstance = window.bootstrap.Tooltip.getOrCreateInstance(el, {
+        trigger: 'hover focus',
+      });
+
+      el.addEventListener('click', () => {
+        tooltipInstance.hide();
+        el.blur();
+      });
+    });
+  }
+
   // =========================================================================
   // 4. AUTO-DISMISS NOTIFIKASI FLASH SETELAH 5 DETIK
   // =========================================================================

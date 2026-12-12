@@ -658,3 +658,45 @@ main.content {
     height: 225px;
   }
 }
+
+/* Kelompok tombol aksi satu baris dan tombol ikon seragam pada tabel */
+.aksi-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+}
+
+.aksi-group form {
+  display: inline-flex;
+  margin: 0;
+}
+
+.btn-aksi {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 0.45rem;
+  line-height: 1;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.btn-aksi i {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.btn-aksi:hover {
+  transform: translateY(-1px);
+}
+
+.btn-aksi:focus-visible {
+  outline: 2px solid var(--sigma-primary, #0E6373);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 0.2rem rgba(14, 99, 115, 0.22);
+}

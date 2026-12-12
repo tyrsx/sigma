@@ -6,6 +6,23 @@
 const authService = require('../services/authService');
 
 /**
+ * Memvalidasi bahwa URL tujuan setelah login adalah path internal yang aman
+ * (mencegah open redirect dan pengalihan berulang ke /login atau /logout).
+ */
+  function isSafeReturnTo(url) {
+    if (typeof url !== 'string') return false;
+    if (!url.startsWith('/')) return false;
+    if (url.startsWith('//') || url.startsWith('/\\')) return false;
+    if (url.includes('://')) return false;
+    if (/[\x00-\x1F\x7F]/.test(url)) return false;
+
+    const pathname = url.split('?')[0].split('#')[0];
+    if (pathname === '/login' || pathname === '/logout') return false;
+
+    return true;
+  }
+
+/**
  * Menampilkan halaman form login mandiri (tanpa layout navbar/sidebar).
  */
 function showLogin(req, res) {
@@ -51,6 +68,34 @@ async function login(req, res, next) {
         oldInput: { username: trimmedUsername },
       });
     }
+
+    // Simpan nilai returnTo ke variabel lokal sebelum sesi diregenerasi
+    const rawReturnTo = req.session ? req.session.returnTo : null;
+    if (req.session) {
+      delete req.session.returnTo;
+    }
+
+    return req.session.regenerate((regenErr) => {
+      if (regenErr) {
+        return next(regenErr);
+      }
+
+      req.session.user = {
+        id: user.id,
+        name: user.name,
+        username: user.username,
+        role: user.role,
+      };
+
+      const redirectTarget = isSafeReturnTo(rawReturnTo) ? rawReturnTo : '/dashboard';
+
+      return req.session.save((saveErr) => {
+        if (saveErr) {
+          return next(saveErr);
+        }
+        return res.redirect(redirectTarget);
+      });
+    });
 
     // Regenerasi ID sesi setelah login berhasil untuk mencegah serangan session fixation
     return req.session.regenerate((regenErr) => {

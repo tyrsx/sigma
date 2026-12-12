@@ -164,7 +164,7 @@
             <th scope="col">Durasi</th>
             <th scope="col">Kondisi Akhir</th>
             <th scope="col">Status</th>
-            <th scope="col" class="text-end">Aksi</th>
+            <th scope="col" class="text-end text-nowrap">Aksi</th>
           </tr>
         </thead>
         <tbody>
@@ -189,59 +189,64 @@
                 <span class="badge-sigma <%= statusBadge(row.status) %>"><%= row.status %></span>
               </td>
               <td class="text-end text-nowrap">
-                <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                <div class="aksi-group">
                   <a
                     href="/logbooks/<%= row.id %>"
-                    class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
-                    title="Lihat Detail Logbook"
+                    class="btn btn-sm btn-outline-secondary btn-aksi"
+                    title="Detail Logbook"
+                    aria-label="Detail Logbook"
+                    data-bs-toggle="tooltip"
                   >
                     <i class="bi bi-eye"></i>
-                    <span>Detail</span>
                   </a>
 
                   <% if (canManageActive) { %>
                     <a
                       href="/logbooks/<%= row.id %>/checkout"
-                      class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
-                      title="Selesaikan Pemakaian"
+                      class="btn btn-sm btn-primary btn-aksi"
+                      title="Check-out Aset"
+                      aria-label="Check-out Aset"
+                      data-bs-toggle="tooltip"
                     >
-                      <i class="bi bi-box-arrow-left"></i>
-                      <span>Check-out</span>
+                      <i class="bi bi-box-arrow-right"></i>
                     </a>
 
                     <a
                       href="/logbooks/<%= row.id %>/edit"
-                      class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
+                      class="btn btn-sm btn-outline-primary btn-aksi"
                       title="Ubah Keperluan"
+                      aria-label="Ubah Keperluan"
+                      data-bs-toggle="tooltip"
                     >
                       <i class="bi bi-pencil"></i>
-                      <span>Ubah</span>
                     </a>
 
                     <button
                       type="button"
-                      class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
-                      title="Batalkan Logbook Aktif"
+                      class="btn btn-sm btn-outline-danger btn-aksi"
+                      title="Batalkan Logbook"
+                      aria-label="Batalkan Logbook"
+                      data-bs-toggle="tooltip"
                       data-confirm-action="/logbooks/<%= row.id %>/delete"
                       data-confirm-title="Batalkan Logbook Aktif?"
                       data-confirm-message="Membatalkan log akan mengembalikan aset menjadi Tersedia."
                       data-confirm-label="Ya, Batalkan"
                     >
                       <i class="bi bi-x-circle"></i>
-                      <span>Batalkan</span>
                     </button>
                   <% } else if (row.status === 'Selesai' && isAdmin) { %>
                     <button
                       type="button"
-                      class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                      class="btn btn-sm btn-outline-danger btn-aksi"
                       title="Hapus Riwayat Logbook"
+                      aria-label="Hapus Riwayat Logbook"
+                      data-bs-toggle="tooltip"
                       data-confirm-action="/logbooks/<%= row.id %>/delete"
                       data-confirm-title="Hapus Riwayat Logbook?"
                       data-confirm-message="Apakah Anda yakin ingin menghapus riwayat logbook untuk aset <%= row.kode_aset %>? Tindakan ini tidak mengubah status aset saat ini."
                       data-confirm-label="Ya, Hapus"
                     >
                       <i class="bi bi-trash"></i>
-                      <span>Hapus</span>
                     </button>
                   <% } %>
                 </div>

@@ -169,7 +169,7 @@
             <th scope="col">Status</th>
             <th scope="col">BA</th>
             <th scope="col">Dibuat</th>
-            <th scope="col" class="text-end">Aksi</th>
+            <th scope="col" class="text-end text-nowrap">Aksi</th>
           </tr>
         </thead>
         <tbody>
@@ -211,59 +211,64 @@
               </td>
               <td class="text-nowrap small"><%= formatDateTime(row.created_at) %></td>
               <td class="text-end text-nowrap">
-                <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                <div class="aksi-group">
                   <a
                     href="/maintenances/<%= row.id %>"
-                    class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
-                    title="Lihat Detail Tiket"
+                    class="btn btn-sm btn-outline-secondary btn-aksi"
+                    title="Detail Tiket"
+                    aria-label="Detail Tiket"
+                    data-bs-toggle="tooltip"
                   >
                     <i class="bi bi-eye"></i>
-                    <span>Detail</span>
                   </a>
 
                   <% if (row.status === 'Menunggu') { %>
                     <% if (isAdmin) { %>
                       <a
                         href="/maintenances/<%= row.id %>/process"
-                        class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
-                        title="Proses Tiket dengan SOP"
+                        class="btn btn-sm btn-primary btn-aksi"
+                        title="Proses Tiket"
+                        aria-label="Proses Tiket"
+                        data-bs-toggle="tooltip"
                       >
-                        <i class="bi bi-play-circle"></i>
-                        <span>Proses</span>
+                        <i class="bi bi-play-fill"></i>
                       </a>
                     <% } %>
 
                     <% if (canEditOrCancel) { %>
                       <a
                         href="/maintenances/<%= row.id %>/edit"
-                        class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
+                        class="btn btn-sm btn-outline-primary btn-aksi"
                         title="Ubah Laporan"
+                        aria-label="Ubah Laporan"
+                        data-bs-toggle="tooltip"
                       >
                         <i class="bi bi-pencil"></i>
-                        <span>Ubah</span>
                       </a>
 
                       <button
                         type="button"
-                        class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                        class="btn btn-sm btn-outline-danger btn-aksi"
                         title="Batalkan Tiket"
+                        aria-label="Batalkan Tiket"
+                        data-bs-toggle="tooltip"
                         data-confirm-action="/maintenances/<%= row.id %>/delete"
                         data-confirm-title="Batalkan Tiket Pemeliharaan?"
                         data-confirm-message="Apakah Anda yakin ingin membatalkan tiket pemeliharaan untuk aset <%= row.kode_aset %>?"
                         data-confirm-label="Ya, Batalkan"
                       >
                         <i class="bi bi-x-circle"></i>
-                        <span>Batalkan</span>
                       </button>
                     <% } %>
                   <% } else if (row.status === 'Diproses' && isAdmin) { %>
                     <a
                       href="/maintenances/<%= row.id %>/complete"
-                      class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
-                      title="Selesaikan Tiket & Terbitkan BA"
+                      class="btn btn-sm btn-primary btn-aksi"
+                      title="Selesaikan Tiket"
+                      aria-label="Selesaikan Tiket"
+                      data-bs-toggle="tooltip"
                     >
-                      <i class="bi bi-check2-square"></i>
-                      <span>Selesaikan</span>
+                      <i class="bi bi-check2-circle"></i>
                     </a>
                   <% } else if (row.status === 'Selesai' && isAdmin) { %>
                     <% if (row.status_ba === 'Terbit') { %>
@@ -271,26 +276,28 @@
                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                         <button
                           type="submit"
-                          class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1"
+                          class="btn btn-sm btn-outline-success btn-aksi"
                           title="Verifikasi Berita Acara"
+                          aria-label="Verifikasi Berita Acara"
+                          data-bs-toggle="tooltip"
                         >
                           <i class="bi bi-patch-check"></i>
-                          <span>Verifikasi BA</span>
                         </button>
                       </form>
                     <% } %>
 
                     <button
                       type="button"
-                      class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
-                      title="Hapus Riwayat Tiket"
+                      class="btn btn-sm btn-outline-danger btn-aksi"
+                      title="Hapus Tiket"
+                      aria-label="Hapus Tiket"
+                      data-bs-toggle="tooltip"
                       data-confirm-action="/maintenances/<%= row.id %>/delete"
                       data-confirm-title="Hapus Tiket Pemeliharaan?"
                       data-confirm-message="Apakah Anda yakin ingin menghapus tiket pemeliharaan <%= row.kode_aset %>? Status aset saat ini tidak akan berubah."
                       data-confirm-label="Ya, Hapus"
                     >
                       <i class="bi bi-trash"></i>
-                      <span>Hapus</span>
                     </button>
                   <% } %>
                 </div>

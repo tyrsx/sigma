@@ -5,15 +5,40 @@
 const { ROLE_USER } = require('../config/constants');
 
 /**
- * Memastikan pengguna sudah login sebelum mengakses halaman internal.
+ * Memastikan pengguna sudah login sebelum mengakses rute terproteksi.
+ * Menyimpan URL tujuan (khusus metode GET) ke sesi agar pengguna dapat
+ * dikembalikan ke halaman tersebut setelah berhasil login.
  */
 function requireAuth(req, res, next) {
-  if (!req.session || !req.session.user) {
-    req.setFlash('error', 'Silakan login terlebih dahulu.');
-    return res.redirect('/login');
+  if (req.session && req.session.user) {
+    return next();
   }
 
-  return next();
+  // Simpan URL tujuan hanya untuk permintaan GET yang bukan halaman login/logout
+  if (req.session && req.method === 'GET') {
+    const targetUrl = typeof req.originalUrl === 'string' ? req.originalUrl : '';
+    const pathname = targetUrl.split('?')[0].split('#')[0];
+
+    if (
+      targetUrl.startsWith('/') &&
+      !targetUrl.startsWith('//') &&
+      !targetUrl.startsWith('/\\') &&
+      !targetUrl.includes('://') &&
+      !/[\x00-\x1F\x7F]/.test(targetUrl) &&
+      pathname !== '/login' &&
+      pathname !== '/logout'
+    ) {
+      req.session.returnTo = targetUrl;
+      return req.session.save((err) => {
+        if (err) {
+          return next(err);
+        }
+        return res.redirect('/login');
+      });
+    }
+  }
+
+  return res.redirect('/login');
 }
 
 /**
