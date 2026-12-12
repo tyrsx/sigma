@@ -1,0 +1,5 @@
+# Abaikan dependensi lokal agar repositori tetap ringan
+node_modules/
+
+# Abaikan file kredensial dan konfigurasi sensitif lingkungan lokal
+.env
