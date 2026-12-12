@@ -89,8 +89,39 @@ function formatDate(date) {
   return `${parts.day}/${parts.month}/${parts.year}`;
 }
 
+/**
+ * Mengubah durasi dalam satuan detik menjadi teks bahasa Indonesia yang mudah dibaca,
+ * misalnya "2 jam 15 menit", "35 menit", atau "kurang dari 1 menit".
+ */
+function formatDuration(detik) {
+  if (detik === null || detik === undefined || Number.isNaN(Number(detik))) {
+    return '-';
+  }
+
+  const totalSeconds = Math.max(0, Math.floor(Number(detik)));
+  const totalMinutes = Math.floor(totalSeconds / 60);
+
+  if (totalMinutes < 1) {
+    return 'kurang dari 1 menit';
+  }
+
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  if (hours === 0) {
+    return `${minutes} menit`;
+  }
+
+  if (minutes === 0) {
+    return `${hours} jam`;
+  }
+
+  return `${hours} jam ${minutes} menit`;
+}
+
 module.exports = {
   statusBadge,
   formatDateTime,
   formatDate,
+  formatDuration,
 };

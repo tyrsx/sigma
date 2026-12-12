@@ -6,6 +6,7 @@ const express = require('express');
 const authRoutes = require('./authRoutes');
 const dashboardRoutes = require('./dashboardRoutes');
 const assetRoutes = require('./assetRoutes');
+const logbookRoutes = require('./logbookRoutes');
 const placeholderRoutes = require('./placeholderRoutes');
 
 const router = express.Router();
@@ -22,6 +23,7 @@ router.get('/', (req, res) => {
 router.use('/', authRoutes);
 router.use('/', dashboardRoutes);
 router.use('/assets', assetRoutes);
+router.use('/logbooks', logbookRoutes);
 router.use('/', placeholderRoutes);
 
 module.exports = router;

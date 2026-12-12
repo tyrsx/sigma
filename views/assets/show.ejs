@@ -21,6 +21,16 @@
       <span>Kembali</span>
     </a>
 
+    <!-- Tombol Mulai Pakai jika aset Tersedia, atau keterangan singkat jika sedang Digunakan -->
+    <% if (asset.status === 'Tersedia') { %>
+      <a href="/logbooks/new?asset_id=<%= asset.id %>" class="btn btn-primary d-inline-flex align-items-center gap-1">
+        <i class="bi bi-box-arrow-in-right"></i>
+        <span>Mulai Pakai</span>
+      </a>
+    <% } else if (asset.status === 'Digunakan') { %>
+      <span class="small text-secondary align-self-center px-2">Sedang digunakan</span>
+    <% } %>
+
     <% if (isAdmin) { %>
       <a href="/assets/<%= asset.id %>/edit" class="btn btn-outline-primary d-inline-flex align-items-center gap-1">
         <i class="bi bi-pencil"></i>

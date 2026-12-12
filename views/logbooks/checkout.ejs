@@ -1,0 +1,220 @@
+<%- include('../partials/header', { title: typeof title !== 'undefined' ? title : 'Check-out Aset' }) %>
+
+<%
+  // Mendukung variabel formData dari controller 4A maupun alias old
+  const values =
+    typeof formData !== 'undefined' && formData
+      ? formData
+      : (typeof old !== 'undefined' && old ? old : { kondisi_akhir: 'Normal', catatan_kembali: '' });
+
+  const selectedKondisi = values.kondisi_akhir || 'Normal';
+  const isAdaKendala = selectedKondisi === 'Ada Kendala';
+%>
+
+<!-- Header halaman Check-out -->
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Check-out Pengembalian Aset</h1>
+    <p class="text-secondary mb-0">
+      Selesaikan sesi pemakaian perangkat dan catat kondisi akhir setelah digunakan.
+    </p>
+  </div>
+
+  <div class="flex-shrink-0">
+    <a href="/logbooks" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
+      <i class="bi bi-arrow-left"></i>
+      <span>Kembali ke Logbook</span>
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Kolom kiri: Ringkasan log dan formulir check-out -->
+  <div class="col-12 col-lg-8">
+    <!-- Ringkasan sesi pemakaian berjalan -->
+    <div class="card-sigma p-4 mb-4">
+      <h2 class="h6 fw-bold text-uppercase text-secondary mb-3">Ringkasan Pemakaian</h2>
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <div class="small text-secondary">Perangkat / Aset</div>
+          <div>
+            <span class="kode-aset fw-semibold"><%= logbook.kode_aset %></span>
+            <span class="fw-semibold"> &mdash; <%= logbook.nama_aset %></span>
+          </div>
+        </div>
+        <div class="col-sm-3">
+          <div class="small text-secondary">Waktu Mulai</div>
+          <div class="small fw-medium"><%= formatDateTime(logbook.waktu_mulai) %></div>
+        </div>
+        <div class="col-sm-3">
+          <div class="small text-secondary">Durasi Sementara</div>
+          <div class="small fw-semibold text-primary"><%= formatDuration(logbook.durasi_detik) %></div>
+        </div>
+        <div class="col-12">
+          <div class="small text-secondary">Keperluan</div>
+          <div class="small"><%= logbook.keperluan %></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kartu formulir penyelesaian check-out -->
+    <div class="card-sigma p-4">
+      <% if (typeof errors !== 'undefined' && errors && errors.length > 0) { %>
+        <div class="alert alert-danger mb-4" role="alert">
+          <div class="fw-semibold d-flex align-items-center gap-2 mb-1">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>Mohon perbaiki kesalahan berikut:</span>
+          </div>
+          <ul class="mb-0 ps-3 small">
+            <% errors.forEach((errMsg) => { %>
+              <li><%= errMsg %></li>
+            <% }) %>
+          </ul>
+        </div>
+      <% } %>
+
+      <form action="/logbooks/<%= logbook.id %>/checkout" method="POST" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <!-- Pilihan radio kondisi akhir perangkat -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold d-block">
+            Kondisi Akhir Perangkat <span class="text-danger">*</span>
+          </label>
+
+          <div class="d-flex flex-column flex-sm-row gap-3">
+            <div class="form-check border rounded p-3 flex-grow-1">
+              <input
+                class="form-check-input"
+                type="radio"
+                name="kondisi_akhir"
+                id="kondisiNormal"
+                value="Normal"
+                <%= selectedKondisi === 'Normal' ? 'checked' : '' %>
+              >
+              <label class="form-check-label fw-semibold d-block" for="kondisiNormal">
+                Normal
+                <span class="d-block fw-normal small text-secondary">
+                  Perangkat berfungsi dengan baik tanpa gangguan.
+                </span>
+              </label>
+            </div>
+
+            <div class="form-check border rounded p-3 flex-grow-1">
+              <input
+                class="form-check-input"
+                type="radio"
+                name="kondisi_akhir"
+                id="kondisiKendala"
+                value="Ada Kendala"
+                <%= isAdaKendala ? 'checked' : '' %>
+              >
+              <label class="form-check-label fw-semibold d-block" for="kondisiKendala">
+                Ada Kendala
+                <span class="d-block fw-normal small text-secondary">
+                  Ditemukan kerusakan, error, atau kelengkapan bermasalah.
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alert informasi otomatis muncul saat "Ada Kendala" dipilih -->
+        <div
+          id="kendalaInfoAlert"
+          class="alert alert-info align-items-center gap-2 small mb-3 <%= isAdaKendala ? 'd-flex' : 'd-none' %>"
+          role="status"
+        >
+          <i class="bi bi-info-circle-fill flex-shrink-0"></i>
+          <div>Anda akan diarahkan ke form Laporan Kendala setelah menyimpan</div>
+        </div>
+
+        <!-- Textarea catatan pengembalian -->
+        <div class="mb-4">
+          <label for="catatan_kembali" class="form-label fw-semibold">
+            Catatan Pengembalian
+            <span id="catatanWajibBadge" class="text-danger <%= isAdaKendala ? '' : 'd-none' %>">* (Wajib minimal 5 karakter)</span>
+            <span id="catatanOpsionalText" class="text-secondary fw-normal <%= isAdaKendala ? 'd-none' : '' %>">(Opsional)</span>
+          </label>
+          <textarea
+            class="form-control"
+            id="catatan_kembali"
+            name="catatan_kembali"
+            rows="4"
+            placeholder="Tuliskan catatan kondisi perangkat saat dikembalikan atau jelaskan kendala yang ditemukan..."
+            <%= isAdaKendala ? 'required' : '' %>
+          ><%= values.catatan_kembali || '' %></textarea>
+        </div>
+
+        <!-- Tombol Selesaikan dan Batal -->
+        <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+          <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2 px-4">
+            <i class="bi bi-check2-circle"></i>
+            <span>Selesaikan</span>
+          </button>
+          <a href="/logbooks" class="btn btn-light border px-4">
+            Batal
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Kolom kanan: Panel panduan check-out -->
+  <div class="col-12 col-lg-4">
+    <div class="card-sigma p-4">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <span class="placeholder-icon-box" style="width: 36px; height: 36px;">
+          <i class="bi bi-clipboard-check fs-5"></i>
+        </span>
+        <h2 class="h6 fw-bold mb-0">Panduan Check-out</h2>
+      </div>
+      <p class="small text-secondary mb-2">
+        Pastikan perangkat telah dimatikan dengan benar, kabel terpasang rapi, dan seluruh aksesori dikembalikan ke tempat semula sebelum menekan tombol <strong>Selesaikan</strong>.
+      </p>
+      <p class="small text-secondary mb-0">
+        Jika memilih <strong>Ada Kendala</strong>, jelaskan gejala masalah secara singkat pada kolom catatan agar tim laboratorium dapat segera menindaklanjutinya.
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Menampilkan penanda wajib pada catatan dan info pengalihan Laporan Kendala saat "Ada Kendala" dipilih
+  document.addEventListener('DOMContentLoaded', () => {
+    const radioNormal = document.getElementById('kondisiNormal');
+    const radioKendala = document.getElementById('kondisiKendala');
+    const infoAlert = document.getElementById('kendalaInfoAlert');
+    const wajibBadge = document.getElementById('catatanWajibBadge');
+    const opsionalText = document.getElementById('catatanOpsionalText');
+    const catatanInput = document.getElementById('catatan_kembali');
+
+    function syncKendalaState() {
+      const hasIssue = radioKendala && radioKendala.checked;
+
+      if (infoAlert) {
+        infoAlert.classList.toggle('d-none', !hasIssue);
+        infoAlert.classList.toggle('d-flex', hasIssue);
+      }
+      if (wajibBadge) {
+        wajibBadge.classList.toggle('d-none', !hasIssue);
+      }
+      if (opsionalText) {
+        opsionalText.classList.toggle('d-none', hasIssue);
+      }
+      if (catatanInput) {
+        if (hasIssue) {
+          catatanInput.setAttribute('required', 'required');
+        } else {
+          catatanInput.removeAttribute('required');
+        }
+      }
+    }
+
+    if (radioNormal) radioNormal.addEventListener('change', syncKendalaState);
+    if (radioKendala) radioKendala.addEventListener('change', syncKendalaState);
+    syncKendalaState();
+  });
+</script>
+
+<%- include('../partials/footer') %>

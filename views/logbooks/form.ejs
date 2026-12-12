@@ -1,0 +1,199 @@
+<%- include('../partials/header', { title: typeof title !== 'undefined' ? title : (mode === 'edit' ? 'Ubah Logbook' : 'Check-In Aset') }) %>
+
+<%
+  const isEdit = mode === 'edit';
+  const isAdmin = currentUser && currentUser.role === 'admin';
+  const formAction = isEdit ? `/logbooks/${logbook.id}/update` : '/logbooks';
+
+  // Gunakan selectedAssetId dari controller; fallback ke logbook.asset_id saat re-render validasi
+  const effectiveSelectedId =
+    typeof selectedAssetId !== 'undefined'
+      ? selectedAssetId
+      : (logbook && logbook.asset_id ? logbook.asset_id : null);
+  const preselectedAsset = effectiveSelectedId ? String(effectiveSelectedId) : '';
+
+  const selectedOnBehalf =
+    logbook && logbook.on_behalf_user_id
+      ? String(logbook.on_behalf_user_id)
+      : (currentUser ? String(currentUser.id) : '');
+%>
+
+<!-- Header halaman formulir logbook -->
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title"><%= isEdit ? `Ubah Keperluan Logbook #${logbook.id}` : 'Check-in Peminjaman Aset' %></h1>
+    <p class="text-secondary mb-0">
+      <%= isEdit ? 'Perbarui keterangan keperluan pemakaian perangkat yang sedang berlangsung.' : 'Catat mulai pemakaian perangkat infrastruktur TI yang tersedia di laboratorium.' %>
+    </p>
+  </div>
+
+  <div class="flex-shrink-0">
+    <a href="/logbooks" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
+      <i class="bi bi-arrow-left"></i>
+      <span>Kembali ke Logbook</span>
+    </a>
+  </div>
+</div>
+
+<!-- Layout 2 kolom: kiri col-lg-8 (form), kanan col-lg-4 (panel bantuan) -->
+<div class="row g-4">
+  <div class="col-12 col-lg-8">
+    <div class="card-sigma p-4">
+      <!-- Alert peringatan jika aset dari query ?asset_id tidak tersedia atau tidak ditemukan -->
+      <% if (typeof warning !== 'undefined' && warning) { %>
+        <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="alert">
+          <i class="bi bi-exclamation-triangle flex-shrink-0"></i>
+          <div><%= warning %></div>
+        </div>
+      <% } %>
+      <!-- Daftar pesan kesalahan validasi dari server -->
+      <% if (typeof errors !== 'undefined' && errors && errors.length > 0) { %>
+        <div class="alert alert-danger mb-4" role="alert">
+          <div class="fw-semibold d-flex align-items-center gap-2 mb-1">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>Mohon perbaiki kesalahan berikut:</span>
+          </div>
+          <ul class="mb-0 ps-3 small">
+            <% errors.forEach((errMsg) => { %>
+              <li><%= errMsg %></li>
+            <% }) %>
+          </ul>
+        </div>
+      <% } %>
+
+      <form action="<%= formAction %>" method="POST" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <% if (isEdit) { %>
+          <!-- Mode Edit: Aset ditampilkan read-only -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Perangkat / Aset</label>
+            <input
+              type="text"
+              class="form-control bg-light"
+              value="<%= logbook.kode_aset %> — <%= logbook.nama_aset %>"
+              readonly
+            >
+            <div class="form-text">
+              Perangkat yang dipinjam tidak dapat diganti pada logbook yang sudah berjalan.
+            </div>
+          </div>
+        <% } else { %>
+          <!-- Mode Create: Pilihan Aset yang berstatus Tersedia -->
+          <div class="mb-3">
+            <label for="asset_id" class="form-label fw-semibold">
+              Pilih Aset <span class="text-danger">*</span>
+            </label>
+            <select class="form-select" id="asset_id" name="asset_id" required>
+              <option value="" <%= !preselectedAsset ? 'selected' : '' %>>-- Pilih aset --</option>
+              <% (availableAssets || []).forEach((item) => { %>
+                <option value="<%= item.id %>" <%= preselectedAsset === String(item.id) ? 'selected' : '' %>>
+                  <%= item.kode_aset %> &mdash; <%= item.nama_aset %>
+                </option>
+              <% }) %>
+            </select>
+            <% if (!availableAssets || availableAssets.length === 0) { %>
+              <div class="form-text text-danger">
+                Saat ini tidak ada aset berstatus Tersedia untuk dipinjam.
+              </div>
+            <% } %>
+          </div>
+
+          <!-- Khusus Admin: Pilihan mencatat check-in atas nama pengguna lain -->
+          <% if (isAdmin) { %>
+            <div class="mb-3">
+              <label for="on_behalf_user_id" class="form-label fw-semibold">
+                Atas Nama Pengguna
+              </label>
+              <select class="form-select" id="on_behalf_user_id" name="on_behalf_user_id">
+                <% (userOptions || []).forEach((usr) => { %>
+                  <option value="<%= usr.id %>" <%= selectedOnBehalf === String(usr.id) ? 'selected' : '' %>>
+                    <%= usr.name %> (<%= usr.username %>)
+                  </option>
+                <% }) %>
+              </select>
+              <div class="form-text">
+                Secara bawaan tercatat atas nama akun Anda sendiri.
+              </div>
+            </div>
+          <% } %>
+        <% } %>
+
+        <!-- Keterangan Keperluan Pemakaian -->
+        <div class="mb-4">
+          <label for="keperluan" class="form-label fw-semibold">
+            Keperluan Pemakaian <span class="text-danger">*</span>
+          </label>
+          <textarea
+            class="form-control"
+            id="keperluan"
+            name="keperluan"
+            rows="4"
+            maxlength="500"
+            placeholder="Contoh: Praktikum konfigurasi routing dan switching jaringan"
+            required
+          ><%= logbook && logbook.keperluan ? logbook.keperluan : '' %></textarea>
+          <div class="form-text">
+            Wajib diisi (maksimal 500 karakter).
+          </div>
+        </div>
+
+        <!-- Tombol Simpan dan Batal -->
+        <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+          <button
+            type="submit"
+            class="btn btn-primary d-inline-flex align-items-center gap-2 px-4"
+            <%= !isEdit && (!availableAssets || availableAssets.length === 0) ? 'disabled' : '' %>
+          >
+            <i class="bi bi-check-lg"></i>
+            <span>Simpan</span>
+          </button>
+          <a href="/logbooks" class="btn btn-light border px-4">
+            Batal
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Kolom kanan: Panel bantuan alur Check-in -> Check-out -->
+  <div class="col-12 col-lg-4">
+    <div class="card-sigma p-4">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <span class="placeholder-icon-box" style="width: 36px; height: 36px;">
+          <i class="bi bi-info-circle fs-5"></i>
+        </span>
+        <h2 class="h6 fw-bold mb-0">Alur Penggunaan Logbook</h2>
+      </div>
+
+      <div class="mb-3">
+        <h3 class="small fw-bold text-uppercase text-secondary mb-1">1. Check-in (Mulai Pakai)</h3>
+        <p class="small text-secondary mb-0">
+          Pilih perangkat yang tersedia dan tuliskan keperluan pemakaian. Begitu disimpan, status aset otomatis berubah menjadi
+          <span class="badge-sigma badge-sigma-info">Digunakan</span> agar tidak dipinjam ganda.
+        </p>
+      </div>
+
+      <hr class="my-3">
+
+      <div class="mb-3">
+        <h3 class="small fw-bold text-uppercase text-secondary mb-1">2. Check-out (Selesai Pakai)</h3>
+        <p class="small text-secondary mb-0">
+          Setelah selesai memakai perangkat, lakukan <strong>Check-out</strong> dan laporkan kondisi akhirnya. Status aset otomatis kembali menjadi
+          <span class="badge-sigma badge-sigma-success">Tersedia</span>.
+        </p>
+      </div>
+
+      <hr class="my-3">
+
+      <div>
+        <h3 class="small fw-bold text-uppercase text-secondary mb-1">Jika Terjadi Kendala</h3>
+        <p class="small text-secondary mb-0">
+          Apabila saat check-out Anda memilih kondisi <strong>Ada Kendala</strong>, sistem akan langsung mengarahkan Anda ke formulir laporan pemeliharaan untuk perangkat tersebut.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

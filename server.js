@@ -11,7 +11,7 @@ const session = require('express-session');
 const pgSession = require('connect-pg-simple')(session);
 
 const { pool, query } = require('./config/db');
-const { statusBadge, formatDateTime, formatDate } = require('./config/helpers');
+const { statusBadge, formatDateTime, formatDate, formatDuration } = require('./config/helpers');
 const flashMiddleware = require('./middlewares/flash');
 const csrfMiddleware = require('./middlewares/csrf');
 const routes = require('./routes');
@@ -98,6 +98,7 @@ app.use((req, res, next) => {
   res.locals.statusBadge = statusBadge;
   res.locals.formatDateTime = formatDateTime;
   res.locals.formatDate = formatDate;
+  res.locals.formatDuration = formatDuration;
   next();
 });
 

@@ -1,0 +1,257 @@
+<%- include('../partials/header', { title: typeof title !== 'undefined' ? title : 'Logbook Aset' }) %>
+
+<%
+  const isAdmin = currentUser && currentUser.role === 'admin';
+  const hasActiveFilter = Boolean(filters && (filters.q || filters.status));
+%>
+
+<!-- Header halaman dan tombol Check-in Aset -->
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Logbook Aset</h1>
+    <p class="text-secondary mb-0">
+      Pencatatan pemakaian (check-in) dan pengembalian (check-out) perangkat laboratorium
+    </p>
+  </div>
+
+  <div class="flex-shrink-0">
+    <a href="/logbooks/new" class="btn btn-primary d-inline-flex align-items-center gap-2">
+      <i class="bi bi-box-arrow-in-right"></i>
+      <span>Check-in Aset</span>
+    </a>
+  </div>
+</div>
+
+<!-- Kartu ringkasan perangkat yang sedang aktif digunakan di laboratorium -->
+<div class="card-sigma overflow-hidden mb-4">
+  <div class="px-3 px-md-4 py-3 border-bottom bg-white d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-broadcast text-info"></i>
+      <h2 class="h6 fw-bold mb-0">Sedang Digunakan di Lab</h2>
+    </div>
+    <span class="badge-sigma badge-sigma-info">
+      <%= activeUsage ? activeUsage.length : 0 %> perangkat aktif
+    </span>
+  </div>
+
+  <% if (!activeUsage || activeUsage.length === 0) { %>
+    <div class="p-4 text-center text-secondary small">
+      <i class="bi bi-check-circle text-success me-1"></i>
+      Semua aset sedang bebas
+    </div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table table-sigma align-middle mb-0 small">
+        <thead>
+          <tr>
+            <th scope="col">Aset</th>
+            <% if (isAdmin) { %>
+              <th scope="col">Pengguna</th>
+            <% } %>
+            <th scope="col">Waktu Mulai</th>
+            <th scope="col">Durasi Berjalan</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% activeUsage.forEach((item) => { %>
+            <tr>
+              <td>
+                <span class="kode-aset fw-semibold me-1"><%= item.kode_aset %></span>
+                <span class="text-dark">&mdash; <%= item.nama_aset %></span>
+              </td>
+              <% if (isAdmin) { %>
+                <td class="fw-medium"><%= item.user_name || item.nama_pengguna || '-' %></td>
+              <% } %>
+              <td class="text-nowrap"><%= formatDateTime(item.waktu_mulai) %></td>
+              <td class="text-nowrap text-secondary">
+                <%= typeof item.durasi_detik !== 'undefined' ? formatDuration(item.durasi_detik) : '-' %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<!-- Kartu pencarian dan filter status logbook (metode GET) -->
+<div class="card-sigma p-3 p-md-4 mb-4">
+  <form action="/logbooks" method="GET" class="row g-3 align-items-end">
+    <div class="col-12 col-md-6">
+      <label for="filterQ" class="form-label small fw-semibold mb-1">
+        Cari Aset<%= isAdmin ? ' / Nama Pengguna' : '' %>
+      </label>
+      <div class="input-group">
+        <span class="input-group-text bg-white">
+          <i class="bi bi-search text-secondary"></i>
+        </span>
+        <input
+          type="text"
+          class="form-control"
+          id="filterQ"
+          name="q"
+          placeholder="<%= isAdmin ? 'Contoh: HW-LPT-01, Laptop, atau nama pengguna' : 'Contoh: HW-LPT-01 atau Laptop Praktikum' %>"
+          value="<%= filters && filters.q ? filters.q : '' %>"
+        >
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-3">
+      <label for="filterStatus" class="form-label small fw-semibold mb-1">Status Logbook</label>
+      <select class="form-select" id="filterStatus" name="status">
+        <option value="">Semua Status</option>
+        <option value="Aktif" <%= filters && filters.status === 'Aktif' ? 'selected' : '' %>>Aktif</option>
+        <option value="Selesai" <%= filters && filters.status === 'Selesai' ? 'selected' : '' %>>Selesai</option>
+      </select>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary flex-grow-1 d-inline-flex align-items-center justify-content-center gap-1">
+        <i class="bi bi-funnel"></i>
+        <span>Cari</span>
+      </button>
+      <a href="/logbooks" class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center" title="Atur Ulang Filter">
+        Reset
+      </a>
+    </div>
+  </form>
+</div>
+
+<!-- Tabel utama riwayat dan logbook aktif -->
+<div class="card-sigma overflow-hidden">
+  <div class="d-flex justify-content-between align-items-center px-3 px-md-4 py-3 border-bottom bg-white">
+    <span class="fw-semibold">Daftar Catatan Logbook</span>
+    <span class="badge-sigma badge-sigma-secondary">
+      <%= logbooks.length %> catatan
+    </span>
+  </div>
+
+  <% if (logbooks.length === 0) { %>
+    <!-- Pesan kosong ramah ketika belum ada logbook atau hasil filter nihil -->
+    <div class="text-center p-5">
+      <div class="mb-3 text-secondary" style="font-size: 2.75rem; line-height: 1;">
+        <i class="bi bi-journal-x"></i>
+      </div>
+      <h2 class="h5 fw-bold mb-1">Belum Ada Catatan Logbook</h2>
+      <p class="text-secondary mb-3">
+        <% if (hasActiveFilter) { %>
+          Tidak ditemukan catatan logbook yang sesuai dengan kata kunci atau filter status Anda.
+        <% } else { %>
+          Belum ada riwayat pemakaian perangkat yang tercatat. Mulai dengan melakukan check-in aset.
+        <% } %>
+      </p>
+      <% if (hasActiveFilter) { %>
+        <a href="/logbooks" class="btn btn-outline-primary btn-sm">
+          Tampilkan Semua Logbook
+        </a>
+      <% } else { %>
+        <a href="/logbooks/new" class="btn btn-primary btn-sm">
+          <i class="bi bi-box-arrow-in-right me-1"></i> Check-in Aset Sekarang
+        </a>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table table-sigma table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Aset</th>
+            <% if (isAdmin) { %>
+              <th scope="col">Pengguna</th>
+            <% } %>
+            <th scope="col">Mulai</th>
+            <th scope="col">Selesai</th>
+            <th scope="col">Durasi</th>
+            <th scope="col">Kondisi Akhir</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% logbooks.forEach((row) => { %>
+            <%
+              const isOwner = currentUser && row.user_id === currentUser.id;
+              const canManageActive = row.status === 'Aktif' && (isOwner || isAdmin);
+            %>
+            <tr>
+              <td>
+                <div class="kode-aset fw-semibold"><%= row.kode_aset %></div>
+                <div class="small text-secondary"><%= row.nama_aset %></div>
+              </td>
+              <% if (isAdmin) { %>
+                <td class="fw-medium"><%= row.user_name || row.nama_pengguna || '-' %></td>
+              <% } %>
+              <td class="text-nowrap small"><%= formatDateTime(row.waktu_mulai) %></td>
+              <td class="text-nowrap small"><%= row.waktu_selesai ? formatDateTime(row.waktu_selesai) : '-' %></td>
+              <td class="text-nowrap small"><%= formatDuration(row.durasi_detik) %></td>
+              <td class="text-nowrap small"><%= row.kondisi_akhir || '-' %></td>
+              <td class="text-nowrap">
+                <span class="badge-sigma <%= statusBadge(row.status) %>"><%= row.status %></span>
+              </td>
+              <td class="text-end text-nowrap">
+                <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                  <a
+                    href="/logbooks/<%= row.id %>"
+                    class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
+                    title="Lihat Detail Logbook"
+                  >
+                    <i class="bi bi-eye"></i>
+                    <span>Detail</span>
+                  </a>
+
+                  <% if (canManageActive) { %>
+                    <a
+                      href="/logbooks/<%= row.id %>/checkout"
+                      class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
+                      title="Selesaikan Pemakaian"
+                    >
+                      <i class="bi bi-box-arrow-left"></i>
+                      <span>Check-out</span>
+                    </a>
+
+                    <a
+                      href="/logbooks/<%= row.id %>/edit"
+                      class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
+                      title="Ubah Keperluan"
+                    >
+                      <i class="bi bi-pencil"></i>
+                      <span>Ubah</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                      title="Batalkan Logbook Aktif"
+                      data-confirm-action="/logbooks/<%= row.id %>/delete"
+                      data-confirm-title="Batalkan Logbook Aktif?"
+                      data-confirm-message="Membatalkan log akan mengembalikan aset menjadi Tersedia."
+                      data-confirm-label="Ya, Batalkan"
+                    >
+                      <i class="bi bi-x-circle"></i>
+                      <span>Batalkan</span>
+                    </button>
+                  <% } else if (row.status === 'Selesai' && isAdmin) { %>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                      title="Hapus Riwayat Logbook"
+                      data-confirm-action="/logbooks/<%= row.id %>/delete"
+                      data-confirm-title="Hapus Riwayat Logbook?"
+                      data-confirm-message="Apakah Anda yakin ingin menghapus riwayat logbook untuk aset <%= row.kode_aset %>? Tindakan ini tidak mengubah status aset saat ini."
+                      data-confirm-label="Ya, Hapus"
+                    >
+                      <i class="bi bi-trash"></i>
+                      <span>Hapus</span>
+                    </button>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/footer') %>
